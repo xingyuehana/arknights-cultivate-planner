@@ -1,0 +1,23 @@
+# Python 快取與虛擬環境
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 森空島憑證與本地設定（絕對禁止上傳）
+fetch_skland.py
+.env
+*.cred
+
+# 個人帳號存檔與官方大型 JSON 資料表
+data/my_account.json
+data/*.json
+
+# 編輯器與系統暫存檔
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# 早期草稿腳本
+calc_v*.py

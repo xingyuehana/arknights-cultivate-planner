@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>明日方舟自用材料計算機</title>
+  <style>
+    :root {
+      --bg: #12151c; --card: #1b202b; --subcard: #151922; --border: #2c3445;
+      --text: #e6edf3; --muted: #8b949e; --accent: #38bdf8;
+      --danger: #f87171; --ok: #4ade80; --craft: #fbbf24; --purple: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Microsoft JhengHei", sans-serif;
+      background: var(--bg); color: var(--text); padding: 18px 22px 48px;
+    }
+
+    /* 頂部標題與同步按鈕列 */
+    .top-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 22px; color: var(--accent); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .sync-status { font-size: 13px; color: var(--muted); }
+    .btn {
+      padding: 7px 14px; border-radius: 7px; font-size: 13.5px; font-weight: bold;
+      cursor: pointer; border: 1px solid var(--border); transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sync { background: #14334a; color: #7dd3fc; border-color: #25638d; }
+    .btn-sync:hover:not(:disabled) { background: #1a4361; }
+    .btn-cred { background: #261f38; color: #d8b4fe; border-color: #5b3a91; }
+    .btn-cred:hover:not(:disabled) { background: #34294d; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin-bottom: 16px;
+    }
+
+    /* 核心主角：當期活動 UP 三藍材料決策看板 */
+    .event-board {
+      background: linear-gradient(145deg, #1a2130 0%, #171c28 100%);
+      border: 1px solid #354764; border-radius: 12px;
+      padding: 16px 18px; margin-bottom: 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+    .event-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .event-title-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .event-title { font-size: 18px; font-weight: bold; color: #7dd3fc; }
+    .event-sub { font-size: 12.5px; color: var(--muted); }
+    .scope-box {
+      display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+      background: var(--subcard); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px;
+    }
+
+    .up-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 960px) {
+      .up-grid { grid-template-columns: 1fr; }
+    }
+    .up-card {
+      background: #131823; border: 1px solid #2e3b52; border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.15s;
+    }
+    .up-card.need-farm { border-color: #7c2d36; }
+    .up-card.done-farm { border-color: #1f5c3a; }
+
+    .up-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .up-slot-tag {
+      font-size: 11.5px; font-weight: bold; color: #7dd3fc;
+      background: #142a40; border: 1px solid #224d73; padding: 2px 8px; border-radius: 99px;
+      white-space: nowrap;
+    }
+    .up-select {
+      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 13px; font-weight: bold;
+    }
+
+    .up-hero { display: flex; align-items: center; gap: 14px; padding: 4px 0; }
+    .up-icon-wrap {
+      width: 68px; height: 68px; border-radius: 12px; flex-shrink: 0;
+      border: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.14);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .up-icon-wrap img { width: 58px; height: 58px; object-fit: contain; }
+    .up-verdict-col { flex: 1; min-width: 0; }
+    .up-mat-name { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+    .up-verdict { font-size: 20px; font-weight: bold; line-height: 1.2; margin-bottom: 4px; }
+    .up-verdict.farm { color: var(--danger); }
+    .up-verdict.skip { color: var(--ok); }
+    .up-meta { font-size: 12px; color: var(--muted); }
+
+    .bench-list {
+      display: flex; flex-direction: column; gap: 5px;
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .bench-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 8px; border-radius: 6px; font-size: 12.5px;
+      background: #181e2b; border: 1px solid transparent; cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .bench-row:hover { background: #21293b; }
+    .bench-row.active-bench {
+      background: #1a2c42; border-color: var(--accent); font-weight: bold;
+    }
+    .bench-val-lack { color: #fca5a5; font-weight: bold; }
+    .bench-val-ok { color: var(--ok); font-weight: bold; }
+
+    /* ==========================================
+       8 職業新幹員晶片戰備預警區（16 種晶片全庫存）
+       ========================================== */
+    .chip-alert-box {
+      background: #131823; border: 1px solid #2e3b52; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 14px; transition: border-color 0.15s;
+    }
+    .chip-alert-box.has-warn {
+      border-color: #9f353f;
+      background: linear-gradient(180deg, rgba(127, 29, 29, 0.22) 0%, #131823 48%);
+    }
+    .chip-alert-box.all-safe {
+      border-color: #1f5c3a;
+    }
+    .chip-alert-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 8px;
+    }
+    .chip-alert-title {
+      display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: bold;
+    }
+    .chip-alert-title.warn { color: #fca5a5; }
+    .chip-alert-title.safe { color: var(--ok); }
+    .chip-alert-controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted);
+    }
+    .cat-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #1c2230; border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px;
+      color: var(--text); font-size: 12px;
+    }
+    .cat-pill img { width: 18px; height: 18px; object-fit: contain; }
+
+    /* 缺口紅色快捷預警標籤條 */
+    .warn-strip {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
+    }
+    .warn-chip-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(127, 29, 29, 0.42); border: 1px solid #b91c1c;
+      color: #fecaca; padding: 4px 9px; border-radius: 7px; font-size: 12.5px;
+    }
+    .warn-chip-pill img { width: 22px; height: 22px; object-fit: contain; }
+    .warn-chip-pill strong { color: #fff; }
+
+    /* 16 晶片全庫存雙排網格（上排 8 紫、下排 8 小） */
+    .chip-stock-wrap {
+      border-top: 1px solid #263144; padding-top: 10px; margin-top: 4px;
+    }
+    .chip-row-label {
+      font-size: 11.5px; color: var(--muted); margin: 0 0 6px; display: flex; justify-content: space-between;
+    }
+    .chip-row-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; margin-bottom: 10px;
+    }
+    .chip-row-grid:last-child { margin-bottom: 0; }
+    @media (max-width: 1120px) {
+      .chip-row-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .chip-row-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .chip-tile {
+      background: #171d29; border: 1px solid #2a3447; border-radius: 8px;
+      padding: 6px 7px; display: flex; align-items: center; gap: 7px; min-width: 0;
+    }
+    .chip-tile.tile-warn {
+      background: rgba(127, 29, 29, 0.25); border-color: #dc2626;
+    }
+    .chip-tile.tile-ok {
+      border-color: #243b36;
+    }
+    .chip-tile-icon {
+      width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; border: 1.5px solid #475569;
+    }
+    .chip-tile-icon img { width: 26px; height: 26px; object-fit: contain; }
+    .chip-tile-icon.t4 { border-color: #a855f7; background: rgba(168, 85, 247, 0.14); }
+    .chip-tile-icon.t3 { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+    .chip-tile-info { min-width: 0; flex: 1; line-height: 1.25; }
+    .chip-tile-name {
+      font-size: 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .chip-tile-have { font-size: 11px; color: var(--muted); }
+    .chip-tile-stat { font-size: 11.5px; font-weight: bold; margin-top: 1px; }
+    .chip-tile-stat.lack { color: #f87171; }
+    .chip-tile-stat.ok { color: var(--ok); }
+
+    /* 四選一全域模式切換列 */
+    .mode-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding-top: 12px; border-top: 1px solid #2b374d;
+    }
+    .mode-label { font-size: 13px; color: var(--muted); margin-right: 4px; font-weight: bold; }
+    .mode-btn {
+      flex: 1; min-width: 175px; text-align: left; cursor: pointer;
+      background: var(--subcard); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 12px; transition: all 0.15s;
+    }
+    .mode-btn:hover { border-color: #4b5d7a; background: #1d2332; }
+    .mode-btn.active {
+      border-color: var(--accent); background: #142a40; box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+    .mode-btn.active.mode-purple {
+      border-color: var(--purple); background: #241936; box-shadow: 0 0 0 1px var(--purple) inset;
+    }
+    .mode-btn.active.mode-gold {
+      border-color: var(--craft); background: #2b2212; box-shadow: 0 0 0 1px var(--craft) inset;
+    }
+    .mode-btn-title { font-size: 13.5px; font-weight: bold; margin-bottom: 2px; }
+    .mode-btn-desc { font-size: 11.5px; color: var(--muted); }
+
+    /* 手動幹員搜尋面板 */
+    .search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; position: relative; }
+    .search-wrap { flex: 1; position: relative; max-width: 560px; }
+    input[type="text"], textarea {
+      width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px; font-family: inherit;
+    }
+    .filter-pill {
+      display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted);
+      background: var(--subcard); border: 1px solid var(--border); padding: 8px 12px;
+      border-radius: 6px; white-space: nowrap; cursor: pointer;
+    }
+    .dropdown {
+      position: absolute; top: 44px; left: 0; right: 0; max-height: 320px;
+      overflow-y: auto; background: #222836; border: 1px solid var(--border);
+      border-radius: 6px; z-index: 30; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .dropdown-header {
+      padding: 6px 12px; font-size: 12px; color: var(--muted);
+      background: #191e2a; border-bottom: 1px solid var(--border); position: sticky; top: 0;
+    }
+    .dropdown-item {
+      padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #2a3142;
+    }
+    .dropdown-item:hover { background: #2f384d; }
+    .star-6 { color: #fb923c; font-weight: bold; }
+    .star-5 { color: #facc15; }
+    .star-4 { color: #c084fc; }
+    .tag { font-size: 12px; color: var(--muted); }
+    .badge-unowned {
+      font-size: 11px; padding: 1px 6px; border-radius: 4px;
+      background: #3b1d24; color: #fca5a5; border: 1px solid #7f1d1d;
+    }
+    .badge-owned {
+      font-size: 11px; padding: 1px 6px; border-radius: 4px;
+      background: #143026; color: #86efac; border: 1px solid #166534;
+    }
+
+    .op-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px;
+    }
+    .op-card {
+      background: var(--subcard); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    }
+    .op-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .op-name { font-weight: bold; font-size: 15px; }
+    .btn-del {
+      background: transparent; border: 1px solid var(--danger); color: var(--danger);
+      border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 12px;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+    .ctrl-group { display: flex; align-items: center; gap: 4px; background: #1e2432; padding: 3px 7px; border-radius: 6px; }
+    select, input[type="number"] {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 4px; padding: 2px 4px; font-size: 12.5px;
+    }
+    input[type="number"] { width: 50px; }
+
+    /* 下方材料總覽 */
+    .mat-toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .mat-toolbar-title { font-size: 17px; font-weight: bold; color: var(--text); }
+    .mat-toolbar-sub { font-size: 12.5px; color: var(--accent); margin-left: 8px; font-weight: normal; }
+    .mat-toolbar-opts { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13.5px; }
+
+    .mat-section { margin-bottom: 22px; }
+    .mat-section:last-child { margin-bottom: 0; }
+    .sec-header {
+      display: flex; align-items: baseline; gap: 10px;
+      margin-bottom: 10px; padding-left: 10px; border-left: 4px solid var(--accent);
+    }
+    .sec-header.sec-gp { border-left-color: #f59e0b; }
+    .sec-header.sec-blue { border-left-color: #38bdf8; }
+    .sec-header.sec-gw { border-left-color: #4ade80; }
+    .sec-header.sec-base { border-left-color: #c084fc; }
+    .sec-header.sec-chip { border-left-color: #fb7185; }
+    .sec-title { font-size: 15px; font-weight: bold; }
+    .sec-desc { font-size: 12px; color: var(--muted); }
+
+    .item-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px;
+    }
+    .item-card {
+      background: var(--subcard); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 8px; display: flex; flex-direction: column; align-items: center;
+      text-align: center; position: relative; transition: transform 0.12s, border-color 0.12s;
+    }
+    .item-card:hover { transform: translateY(-2px); border-color: #475569; }
+    .item-card.wide-card { grid-column: span 2; }
+    .item-card.is-up-highlight {
+      border-color: #38bdf8; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4) inset;
+    }
+    .up-corner-badge {
+      position: absolute; top: 5px; right: 5px; font-size: 10px; font-weight: bold;
+      background: #0284c7; color: #fff; padding: 1px 5px; border-radius: 4px;
+    }
+
+    .icon-wrap {
+      position: relative; width: 60px; height: 60px; margin-bottom: 6px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px; border: 2px solid #475569; background: #10141c;
+    }
+    .icon-wrap img { width: 52px; height: 52px; object-fit: contain; }
+    .tier-5, .tier-6 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+    .tier-4 { border-color: #a855f7; background: rgba(168, 85, 247, 0.14); }
+    .tier-3 { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+    .tier-2 { border-color: #4ade80; background: rgba(74, 222, 128, 0.12); }
+    .tier-1 { border-color: #94a3b8; background: rgba(148, 163, 184, 0.10); }
+
+    .item-name {
+      font-size: 12.5px; font-weight: bold; line-height: 1.25; margin-bottom: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .item-main-num { font-size: 15px; font-weight: bold; margin-bottom: 3px; }
+    .num-deficit { color: var(--danger); }
+    .num-ok { color: var(--ok); }
+    .num-craft { color: var(--craft); }
+    .item-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .bd-pill {
+      display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 4px;
+      font-size: 10.5px; background: #132a40; color: #7dd3fc; border: 1px solid #1d4e78;
+    }
+    .bd-pill.pill-purple {
+      background: #271a38; color: #d8b4fe; border-color: #5b3a91;
+    }
+    .empty-msg { font-size: 13px; color: var(--muted); padding: 8px 4px; }
+    label { cursor: pointer; }
+
+    /* 更新 cred 彈窗 */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      z-index: 100; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 560px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .modal-title { font-size: 17px; font-weight: bold; color: var(--purple); }
+    .modal-close {
+      background: transparent; border: none; color: var(--muted); font-size: 20px; cursor: pointer;
+    }
+    .step-box {
+      background: var(--subcard); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin-bottom: 14px; font-size: 13px; line-height: 1.6;
+    }
+    .step-box a { color: var(--accent); text-decoration: none; }
+    .step-box a:hover { text-decoration: underline; }
+    .code-copy-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .code-snippet {
+      flex: 1; background: #0c0f15; border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px 10px; font-family: Consolas, monospace; font-size: 13px; color: #7dd3fc;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .modal-msg { margin-top: 10px; font-size: 13px; min-height: 20px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <!-- 頂部標題與一鍵同步 / 更新憑證 -->
+  <div class="top-header">
+    <h1>明日方舟自用材料計算機</h1>
+    <div class="header-actions">
+      <span class="sync-status" id="syncStatus"></span>
+      <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一鍵同步森空島倉庫</button>
+      <button class="btn btn-cred" onclick="openCredModal()">🔑 更新憑證 (cred)</button>
+    </div>
+  </div>
+
+  <!-- 1. 最顯眼主角：當期活動 UP 三藍材料決策看板 + 16 晶片戰備預警 -->
+  <div class="event-board">
+    <div class="event-header">
+      <div class="event-title-wrap">
+        <div class="event-title">🎯 當期活動 UP 三藍材料・刷圖決策看板</div>
+        <div class="event-sub">已將金/紫材料需求全數遞推折算為藍材料，並先扣除你倉庫現有庫存與可合散料——直接看這三格決定刷不刷！</div>
+      </div>
+      <div class="scope-box">
+        <span>計算範圍：</span>
+        <select id="selScope">
+          <option value="all" selected>全圖鑑所有幹員</option>
+          <option value="owned">僅已擁有幹員</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 3 張 UP 材料大卡片 -->
+    <div class="up-grid" id="upGrid"></div>
+
+    <!-- 新增：8 職業 16 種晶片戰備存量預警區 -->
+    <div class="chip-alert-box" id="chipAlertBox">
+      <div class="chip-alert-head">
+        <div class="chip-alert-title" id="chipAlertTitle">載入晶片庫存中...</div>
+        <div class="chip-alert-controls">
+          <span class="cat-pill" id="catalystBadge"></span>
+          <label title="每名新 6★ 需 5 小晶片 + 4 金雙晶片(=8 紫晶片組)">
+            警戒線：單職
+            <select id="selChipOps">
+              <option value="1">1 名 6★（5小/8紫）</option>
+              <option value="2" selected>2 名 6★（10小/16紫）</option>
+              <option value="3">3 名 6★（15小/24紫）</option>
+            </select>
+          </label>
+          <label title="把倉庫裡已經合好的金雙晶片按 1:2 計入紫晶片組安全存量">
+            <input type="checkbox" id="chkCountDual" checked />
+            <span>計入現有金雙晶片</span>
+          </label>
+          <button class="btn btn-ghost btn-sm" id="btnToggleChipGrid" onclick="toggleChipGrid()">收合 16 晶片庫存</button>
+        </div>
+      </div>
+
+      <!-- 缺口快捷紅燈條（只要有缺就永遠顯示在最顯眼處） -->
+      <div class="warn-strip" id="chipWarnStrip" style="display:none;"></div>
+
+      <!-- 全部 16 種晶片即時庫存（上排 8 紫、下排 8 小） -->
+      <div class="chip-stock-wrap" id="chipStockWrap">
+        <div class="chip-row-label">
+          <span>🟣 8 職業紫晶片組（精二主力 · 每名 6★ 需 8 紫 / 4 金）</span>
+          <span id="purpleTargetHint"></span>
+        </div>
+        <div class="chip-row-grid" id="purpleChipGrid"></div>
+
+        <div class="chip-row-label">
+          <span>🔵 8 職業小晶片（精一主力 · 每名 6★ 需 5 小）</span>
+          <span id="smallTargetHint"></span>
+        </div>
+        <div class="chip-row-grid" id="smallChipGrid"></div>
+      </div>
+    </div>
+
+    <!-- 四選一全域模式切換列 -->
+    <div class="mode-bar">
+      <span class="mode-label">主檢視基準：</span>
+
+      <button class="mode-btn" id="modeBtn_my_goal" onclick="setMode('my_goal')">
+        <div class="mode-btn-title">🎯 我的目標練度</div>
+        <div class="mode-btn-desc">6★ 精二60全專三 / 4~5★ 精二1技7（不開模組）</div>
+      </button>
+
+      <button class="mode-btn mode-gold" id="modeBtn_full_no_mod" onclick="setMode('full_no_mod')">
+        <div class="mode-btn-title">👑 全幹員滿練（無模組）</div>
+        <div class="mode-btn-desc">全員滿級、技能 7、全專三，不含模組</div>
+      </button>
+
+      <button class="mode-btn mode-purple" id="modeBtn_full_with_mod" onclick="setMode('full_with_mod')">
+        <div class="mode-btn-title">💎 全幹員滿練（含全模組）</div>
+        <div class="mode-btn-desc">全員滿級、全專三 + 全模組 3 級終極畢業</div>
+      </button>
+
+      <button class="mode-btn" id="modeBtn_manual" onclick="setMode('manual')">
+        <div class="mode-btn-title">✏️ 手動自訂清單 <span id="manualCountBadge" class="tag"></span></div>
+        <div class="mode-btn-desc">只算下方自己搜尋勾選的個別幹員</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 手動幹員搜尋與目標面板 -->
+  <div class="panel" id="opPanel" style="display:none;">
+    <div class="search-bar">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="點擊直接瀏覽最新實裝幹員，或輸入簡體名（如：阿米娅）..." autocomplete="off" />
+        <div class="dropdown" id="dropdown"></div>
+      </div>
+      <label class="filter-pill" title="只列出還沒抽到的幹員，方便挑新卡">
+        <input type="checkbox" id="chkOnlyUnowned" />
+        <span>只看未擁有</span>
+      </label>
+    </div>
+    <div class="op-grid" id="targetList"></div>
+  </div>
+
+  <!-- 3. 下方：五大區塊橫向大圖示材料總覽 -->
+  <div class="panel">
+    <div class="mat-toolbar">
+      <div>
+        <span class="mat-toolbar-title">全材料缺口總覽</span>
+        <span class="mat-toolbar-sub" id="activeModeLabel"></span>
+      </div>
+      <div class="mat-toolbar-opts">
+        <label title="把金材料、紫材料的缺口依照加工站配方往下拆解成藍材料，方便刷圖規劃">
+          <input type="checkbox" id="chkBreakdownBlue" checked />
+          <strong>金紫缺口折算至藍材料（停在 T3）</strong>
+        </label>
+        <label style="color:var(--muted);">
+          <input type="checkbox" id="onlyDeficit" checked />
+          <span>只顯示有缺口的</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="sectionsContainer">
+      <div class="empty-msg">載入計算中...</div>
+    </div>
+  </div>
+
+  <!-- 更新 cred 彈窗 -->
+  <div class="modal-backdrop" id="credModal" onclick="if(event.target===this) closeCredModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">🔑 更新森空島憑證（自動改寫 fetch_skland.py）</span>
+        <button class="modal-close" onclick="closeCredModal()">&times;</button>
+      </div>
+
+      <div class="step-box">
+        <div><strong>步驟 1：</strong>打開並登入 <a href="https://www.skland.com/" target="_blank">森空島官網 ↗</a>，按鍵盤 <code>F12</code> 切到「主控台 (Console)」。</div>
+        <div><strong>步驟 2：</strong>複製下面這行指令貼進 Console 按 Enter（若瀏覽器擋貼上，先手動輸入 <code>allow pasting</code> 按 Enter）：</div>
+        <div class="code-copy-row">
+          <div class="code-snippet" id="f12Code">localStorage.getItem('SK_OAUTH_CRED_KEY')</div>
+          <button class="btn btn-sync" id="btnCopyF12" onclick="copyF12Code()">複製指令</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:13px;margin-bottom:6px;">
+          <strong>步驟 3：</strong>把 Console 印出來的那串憑證貼在下方（直接貼上即可，系統會自動清掉頭尾雙引號）：
+        </div>
+        <input type="text" id="credInput" placeholder="在此貼上新的 SK_OAUTH_CRED_KEY..." autocomplete="off" />
+      </div>
+
+      <div class="modal-msg" id="modalMsg"></div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeCredModal()">取消</button>
+        <button class="btn btn-primary" id="btnSaveCred" onclick="saveCredAndSync()">確定寫入並立即同步</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODE_META = {
+      my_goal: { label: "🎯 我的目標練度（6★精二60全專三 / 4~5★精二1技7，無模組）", short: "我的目標" },
+      full_no_mod: { label: "👑 全幹員滿練（無模組）", short: "全滿練(無模)" },
+      full_with_mod: { label: "💎 全幹員滿練（含全模組）", short: "全滿練(全模)" },
+      manual: { label: "✏️ 手動自訂清單", short: "手動清單" },
+    };
+
+    const BASE_RESOURCE_ORDER = {
+      "3303": 1,
+      "3302": 2,
+      "3301": 3,
+      "32001": 4,
+    };
+
+    let allOps = [];
+    let blueMaterials = [];
+    let blueMatMap = {};
+    let chipStock = [];
+    let catalystStock = null;
+
+    let targets = JSON.parse(localStorage.getItem("arknights_targets_v1") || "[]");
+    let activeMode = localStorage.getItem("arknights_mode_v2") || "my_goal";
+    let upSlots = JSON.parse(localStorage.getItem("arknights_up_slots_v1") || "null");
+    let chipGridExpanded = localStorage.getItem("arknights_chip_grid_exp") !== "0";
+
+    let lastResult = [];
+    let lastSummary = null;
+    let lastBenchmarks = { my_goal: {}, full_no_mod: {}, full_with_mod: {} };
+
+    const searchInput = document.getElementById("searchInput");
+    const chkOnlyUnowned = document.getElementById("chkOnlyUnowned");
+    const dropdown = document.getElementById("dropdown");
+    const targetList = document.getElementById("targetList");
+    const sectionsContainer = document.getElementById("sectionsContainer");
+    const onlyDeficit = document.getElementById("onlyDeficit");
+    const chkBreakdownBlue = document.getElementById("chkBreakdownBlue");
+    const selScope = document.getElementById("selScope");
+    const opPanel = document.getElementById("opPanel");
+    const upGrid = document.getElementById("upGrid");
+
+    const selChipOps = document.getElementById("selChipOps");
+    const chkCountDual = document.getElementById("chkCountDual");
+    const chipStockWrap = document.getElementById("chipStockWrap");
+    const btnToggleChipGrid = document.getElementById("btnToggleChipGrid");
+
+    const syncStatus = document.getElementById("syncStatus");
+    const btnQuickSync = document.getElementById("btnQuickSync");
+    const credModal = document.getElementById("credModal");
+    const credInput = document.getElementById("credInput");
+    const modalMsg = document.getElementById("modalMsg");
+    const btnSaveCred = document.getElementById("btnSaveCred");
+
+    const fmt = (n) => Number(n || 0).toLocaleString("zh-TW");
+
+    const savedScope = localStorage.getItem("arknights_scope_v1");
+    if (savedScope === "all" || savedScope === "owned") selScope.value = savedScope;
+    const savedChipOps = localStorage.getItem("arknights_chip_ops_v1");
+    if (savedChipOps && ["1", "2", "3"].includes(savedChipOps)) selChipOps.value = savedChipOps;
+    const savedCountDual = localStorage.getItem("arknights_chip_dual_v1");
+    if (savedCountDual !== null) chkCountDual.checked = savedCountDual === "1";
+    if (!MODE_META[activeMode]) activeMode = "my_goal";
+
+    function getIconImg(iconId, name) {
+      if (!iconId) return "";
+      const primary = `https://cdn.jsdelivr.net/gh/Yuanyan3060/ArknightsGameResource@main/item/${iconId}.png`;
+      const fallback = `https://cdn.jsdelivr.net/gh/Aceship/Arknight-Images@main/items/${iconId}.png`;
+      return `<img src="${primary}" alt="${name}"
+        onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fallback}';}else{this.style.display='none';}" />`;
+    }
+
+    function ensureUpSlots() {
+      if (!blueMaterials.length) { upSlots = []; return; }
+      const validIds = new Set(blueMaterials.map(b => b.id));
+      const fallbackDefaults = ["30043", "30073", "31013"].filter(id => validIds.has(id));
+      const baseList = Array.isArray(upSlots) ? upSlots.filter(id => validIds.has(id)) : [];
+      while (baseList.length < 3) {
+        const nextPick = fallbackDefaults.find(id => !baseList.includes(id))
+          || blueMaterials.find(b => !baseList.includes(b.id))?.id
+          || blueMaterials[0].id;
+        baseList.push(nextPick);
+      }
+      upSlots = baseList.slice(0, 3);
+      localStorage.setItem("arknights_up_slots_v1", JSON.stringify(upSlots));
+    }
+
+    async function loadOperatorsAndRefresh() {
+      const res = await fetch("/api/operators");
+      const data = await res.json();
+      allOps = data.operators || [];
+      blueMaterials = data.blueMaterials || [];
+      blueMatMap = Object.fromEntries(blueMaterials.map(b => [b.id, b]));
+      chipStock = data.chipStock || [];
+      catalystStock = data.catalystStock || null;
+      ensureUpSlots();
+      renderChipAlert();
+      renderTargets();
+      syncModeUI();
+      await calculate();
+    }
+
+    /* ==========================================
+       8 職業 16 種晶片戰備存量預警
+       ========================================== */
+    function toggleChipGrid() {
+      chipGridExpanded = !chipGridExpanded;
+      localStorage.setItem("arknights_chip_grid_exp", chipGridExpanded ? "1" : "0");
+      syncChipGridVisibility();
+    }
+
+    function syncChipGridVisibility() {
+      chipStockWrap.style.display = chipGridExpanded ? "block" : "none";
+      btnToggleChipGrid.textContent = chipGridExpanded ? "收合 16 晶片庫存" : "展開 16 晶片庫存";
+    }
+
+    selChipOps.addEventListener("change", () => {
+      localStorage.setItem("arknights_chip_ops_v1", selChipOps.value);
+      renderChipAlert();
+    });
+
+    chkCountDual.addEventListener("change", () => {
+      localStorage.setItem("arknights_chip_dual_v1", chkCountDual.checked ? "1" : "0");
+      renderChipAlert();
+    });
+
+    function renderChipAlert() {
+      syncChipGridVisibility();
+      const box = document.getElementById("chipAlertBox");
+      const titleEl = document.getElementById("chipAlertTitle");
+      const warnStrip = document.getElementById("chipWarnStrip");
+      const purpleGrid = document.getElementById("purpleChipGrid");
+      const smallGrid = document.getElementById("smallChipGrid");
+      const catBadge = document.getElementById("catalystBadge");
+
+      const opsCnt = Number(selChipOps.value) || 2;
+      const smallTarget = opsCnt * 5;   // 每名 6★ 5 小晶片
+      const purpleTarget = opsCnt * 8;  // 每名 6★ 4 金雙晶片 = 8 紫晶片組
+      const countDual = chkCountDual.checked;
+
+      document.getElementById("purpleTargetHint").textContent = `安全線：至少 ${purpleTarget} 個`;
+      document.getElementById("smallTargetHint").textContent = `安全線：至少 ${smallTarget} 個`;
+
+      if (catalystStock) {
+        const catNeed = opsCnt * 4;
+        const catWarn = catalystStock.have < catNeed;
+        catBadge.innerHTML = `${getIconImg(catalystStock.iconId, catalystStock.name)} 膠水現有：<strong style="color:${catWarn ? "var(--danger)" : "var(--ok)"}">${fmt(catalystStock.have)}</strong>`;
+      }
+
+      const warnings = [];
+
+      purpleGrid.innerHTML = chipStock.map(row => {
+        const p = row.purple;
+        const effective = countDual ? (p.have + p.dualHave * 2) : p.have;
+        const lack = Math.max(0, purpleTarget - effective);
+        const isWarn = lack > 0;
+        if (isWarn) {
+          warnings.push({ name: p.name, iconId: p.iconId, have: effective, target: purpleTarget, lack, unit: "紫" });
+        }
+        const haveDesc = p.dualHave > 0
+          ? (countDual ? `${p.have}紫 + ${p.dualHave}金 (= ${effective})` : `${p.have}紫 (另${p.dualHave}金)`)
+          : `現有 ${p.have}`;
+        return `
+          <div class="chip-tile ${isWarn ? "tile-warn" : "tile-ok"}" title="${p.name}：${p.have} 個｜${p.dualName}：${p.dualHave} 個｜安全線：${purpleTarget} 紫">
+            <div class="chip-tile-icon t4">${getIconImg(p.iconId, p.name)}</div>
+            <div class="chip-tile-info">
+              <div class="chip-tile-name">${row.prof}晶片組</div>
+              <div class="chip-tile-have">${haveDesc}</div>
+              <div class="chip-tile-stat ${isWarn ? "lack" : "ok"}">${isWarn ? `缺 ${lack} 紫` : `✓ 足夠`}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      smallGrid.innerHTML = chipStock.map(row => {
+        const s = row.small;
+        const lack = Math.max(0, smallTarget - s.have);
+        const isWarn = lack > 0;
+        if (isWarn) {
+          warnings.push({ name: s.name, iconId: s.iconId, have: s.have, target: smallTarget, lack, unit: "小" });
+        }
+        return `
+          <div class="chip-tile ${isWarn ? "tile-warn" : "tile-ok"}" title="${s.name}：現有 ${s.have} 個｜安全線：${smallTarget} 個">
+            <div class="chip-tile-icon t3">${getIconImg(s.iconId, s.name)}</div>
+            <div class="chip-tile-info">
+              <div class="chip-tile-name">${row.prof}晶片</div>
+              <div class="chip-tile-have">現有 ${s.have}</div>
+              <div class="chip-tile-stat ${isWarn ? "lack" : "ok"}">${isWarn ? `缺 ${lack} 小` : `✓ 足夠`}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      if (warnings.length > 0) {
+        box.classList.add("has-warn");
+        box.classList.remove("all-safe");
+        titleEl.className = "chip-alert-title warn";
+        titleEl.textContent = `⚠️ 新幹員晶片存量預警：共 ${warnings.length} 種晶片低於「單職 ${opsCnt} 名 6★」安全線，記得趁開放去補！`;
+        warnStrip.style.display = "flex";
+        warnStrip.innerHTML = warnings.map(w => `
+          <span class="warn-chip-pill">
+            ${getIconImg(w.iconId, w.name)}
+            <span>${w.name}</span>
+            <strong>缺 ${w.lack}</strong>
+            <span style="opacity:0.75;font-size:11px;">(${w.have}/${w.target})</span>
+          </span>`).join("");
+      } else {
+        box.classList.remove("has-warn");
+        box.classList.add("all-safe");
+        titleEl.className = "chip-alert-title safe";
+        titleEl.textContent = `✅ 16 種職業晶片存量全數達標（皆滿足單職連出 ${opsCnt} 名新 6★ 秒精二需求）`;
+        warnStrip.style.display = "none";
+        warnStrip.innerHTML = "";
+      }
+    }
+
+    function setMode(mode) {
+      activeMode = mode;
+      localStorage.setItem("arknights_mode_v2", mode);
+      syncModeUI();
+      calculate();
+    }
+
+    function syncModeUI() {
+      Object.keys(MODE_META).forEach(m => {
+        const btn = document.getElementById(`modeBtn_${m}`);
+        if (btn) btn.classList.toggle("active", activeMode === m);
+      });
+      opPanel.style.display = activeMode === "manual" ? "block" : "none";
+      const badge = document.getElementById("manualCountBadge");
+      badge.textContent = targets.length ? `(${targets.length}人)` : "";
+    }
+
+    function onChangeUpSlot(slotIdx, newItemId) {
+      upSlots[slotIdx] = newItemId;
+      localStorage.setItem("arknights_up_slots_v1", JSON.stringify(upSlots));
+      renderUpBoard();
+      renderSections();
+    }
+
+    selScope.addEventListener("change", () => {
+      localStorage.setItem("arknights_scope_v1", selScope.value);
+      calculate();
+    });
+
+    [onlyDeficit, chkBreakdownBlue].forEach(el => {
+      el.addEventListener("change", renderSections);
+    });
+
+    function getBenchStat(modeKey, itemId) {
+      const bm = blueMatMap[itemId] || { have: 0 };
+      if (modeKey === "manual") {
+        const found = lastResult.find(i => i.id === itemId);
+        if (found) {
+          return {
+            have: found.have,
+            deficit: found.deficit,
+            breakdownDeficit: found.breakdownDeficit,
+            totalDeficit: found.totalDeficit,
+          };
+        }
+        return { have: bm.have || 0, deficit: 0, breakdownDeficit: 0, totalDeficit: 0 };
+      }
+      const stat = (lastBenchmarks[modeKey] || {})[itemId];
+      if (stat) return stat;
+      return { have: bm.have || 0, deficit: 0, breakdownDeficit: 0, totalDeficit: 0 };
+    }
+
+    function renderUpBoard() {
+      if (!upSlots.length || !blueMaterials.length) {
+        upGrid.innerHTML = `<div class="empty-msg">尚未載入藍材料清單。</div>`;
+        return;
+      }
+
+      const benchDefs = [
+        { key: "my_goal", label: "🎯 我的目標（6★60專三 / 4~5★精二）" },
+        { key: "full_no_mod", label: "👑 全滿練（無模組）" },
+        { key: "full_with_mod", label: "💎 全滿練（含全模組）" },
+      ];
+
+      upGrid.innerHTML = upSlots.map((itemId, idx) => {
+        const bm = blueMatMap[itemId];
+        if (!bm) return "";
+
+        const curStat = getBenchStat(activeMode, itemId);
+        const lack = curStat.totalDeficit || 0;
+        const needFarm = lack > 0;
+
+        const optionsHtml = blueMaterials.map(b =>
+          `<option value="${b.id}" ${b.id === itemId ? "selected" : ""}>${b.name}（現有 ${b.have}）</option>`
+        ).join("");
+
+        const verdictHtml = needFarm
+          ? `<div class="up-verdict farm">🔥 還缺 ${fmt(lack)} 個</div>`
+          : `<div class="up-verdict skip">✅ 已足夠（可跳過）</div>`;
+
+        const detailText = needFarm
+          ? `倉庫現有 ${fmt(curStat.have)}｜直缺 ${fmt(curStat.deficit)} + 金紫拆解 ${fmt(curStat.breakdownDeficit)}`
+          : `倉庫現有 ${fmt(curStat.have)}｜依「${MODE_META[activeMode].short}」基準已完全達標`;
+
+        const rowsHtml = benchDefs.map(bd => {
+          const st = getBenchStat(bd.key, itemId);
+          const isAct = activeMode === bd.key;
+          const valHtml = st.totalDeficit > 0
+            ? `<span class="bench-val-lack">缺 ${fmt(st.totalDeficit)}</span>`
+            : `<span class="bench-val-ok">已夠 ✓</span>`;
+          return `
+            <div class="bench-row ${isAct ? "active-bench" : ""}" onclick="setMode('${bd.key}')" title="點擊切換整頁以此基準檢視">
+              <span>${bd.label}</span>
+              ${valHtml}
+            </div>`;
+        }).join("");
+
+        return `
+          <div class="up-card ${needFarm ? "need-farm" : "done-farm"}">
+            <div class="up-card-top">
+              <span class="up-slot-tag">UP 關卡 ${idx + 1}</span>
+              <select class="up-select" onchange="onChangeUpSlot(${idx}, this.value)">
+                ${optionsHtml}
+              </select>
+            </div>
+
+            <div class="up-hero">
+              <div class="up-icon-wrap">
+                ${getIconImg(bm.iconId, bm.name)}
+              </div>
+              <div class="up-verdict-col">
+                <div class="up-mat-name">${bm.name} <span class="tag">[${MODE_META[activeMode].short}]</span></div>
+                ${verdictHtml}
+                <div class="up-meta">${detailText}</div>
+              </div>
+            </div>
+
+            <div class="bench-list">
+              ${rowsHtml}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    /* 同步森空島 & 更新 cred */
+    async function quickSync() {
+      btnQuickSync.disabled = true;
+      syncStatus.style.color = "var(--accent)";
+      syncStatus.textContent = "正在從森空島拉取最新倉庫...";
+      try {
+        const res = await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          syncStatus.style.color = "var(--danger)";
+          syncStatus.textContent = `同步失敗：${data.error || "請檢查 cred 是否過期"}`;
+          return;
+        }
+        await loadOperatorsAndRefresh();
+        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        syncStatus.style.color = "var(--ok)";
+        syncStatus.textContent = `✅ ${now} 同步完成（${data.charsCount} 幹員 / ${data.itemsCount} 種材料）`;
+      } catch (err) {
+        syncStatus.style.color = "var(--danger)";
+        syncStatus.textContent = `同步連線失敗：${err.message}`;
+      } finally {
+        btnQuickSync.disabled = false;
+      }
+    }
+
+    function openCredModal() {
+      credInput.value = "";
+      modalMsg.textContent = "";
+      credModal.classList.add("open");
+      setTimeout(() => credInput.focus(), 50);
+    }
+
+    function closeCredModal() {
+      credModal.classList.remove("open");
+    }
+
+    async function copyF12Code() {
+      const text = document.getElementById("f12Code").textContent;
+      const btn = document.getElementById("btnCopyF12");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "已複製 ✓";
+        setTimeout(() => { btn.textContent = "複製指令"; }, 1800);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "已複製 ✓";
+        setTimeout(() => { btn.textContent = "複製指令"; }, 1800);
+      }
+    }
+
+    async function saveCredAndSync() {
+      const credVal = credInput.value.trim();
+      if (!credVal) {
+        modalMsg.style.color = "var(--danger)";
+        modalMsg.textContent = "請先貼上你的 SK_OAUTH_CRED_KEY！";
+        return;
+      }
+      btnSaveCred.disabled = true;
+      modalMsg.style.color = "var(--accent)";
+      modalMsg.textContent = "正在改寫 fetch_skland.py 並向森空島同步最新資料...";
+      try {
+        const res = await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cred: credVal }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          modalMsg.style.color = "var(--danger)";
+          modalMsg.textContent = `失敗：${data.error || "憑證可能無效或已過期"}`;
+          return;
+        }
+        await loadOperatorsAndRefresh();
+        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        syncStatus.style.color = "var(--ok)";
+        syncStatus.textContent = `✅ ${now} 已更新 cred 並同步完成（${data.charsCount} 幹員 / ${data.itemsCount} 種材料）`;
+        closeCredModal();
+      } catch (err) {
+        modalMsg.style.color = "var(--danger)";
+        modalMsg.textContent = `連線錯誤：${err.message}`;
+      } finally {
+        btnSaveCred.disabled = false;
+      }
+    }
+
+    /* 手動幹員搜尋與目標管理 */
+    function renderDropdown() {
+      const q = searchInput.value.trim();
+      const unownedOnly = chkOnlyUnowned.checked;
+      const matches = allOps.filter(op => {
+        if (unownedOnly && op.owned) return false;
+        if (q && !op.name.includes(q)) return false;
+        return true;
+      }).slice(0, 40);
+
+      const headerText = q
+        ? `搜尋結果（前 ${matches.length} 筆，依最新實裝排序）`
+        : `最新實裝幹員列表（前 ${matches.length} 筆${unownedOnly ? " · 僅未擁有" : ""}）`;
+
+      dropdown.innerHTML = `<div class="dropdown-header">${headerText}</div>` + (
+        matches.length
+          ? matches.map(op => {
+              const starCls = op.star >= 6 ? "star-6" : op.star === 5 ? "star-5" : op.star === 4 ? "star-4" : "tag";
+              const statusBadge = op.owned
+                ? `<span class="badge-owned">已擁有 · 精${op.curEvolve} Lv.${op.curLevel}</span>`
+                : `<span class="badge-unowned">未擁有</span>`;
+              const addedHint = targets.some(t => t.id === op.id) ? ` <span class="tag">[已加入]</span>` : "";
+              return `
+                <div class="dropdown-item" onclick="addTarget('${op.id}')">
+                  <span><span class="${starCls}">${op.star}★</span> ${op.name} <span class="tag">${op.profession}</span>${addedHint}</span>
+                  ${statusBadge}
+                </div>`;
+            }).join("")
+          : `<div class="dropdown-item" style="color:var(--muted);cursor:default;">找不到符合條件的幹員</div>`
+      );
+      dropdown.style.display = "block";
+    }
+
+    searchInput.addEventListener("focus", renderDropdown);
+    searchInput.addEventListener("input", renderDropdown);
+    chkOnlyUnowned.addEventListener("change", () => {
+      if (dropdown.style.display === "block") renderDropdown();
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-bar")) dropdown.style.display = "none";
+    });
+
+    function addTarget(cid) {
+      if (targets.some(t => t.id === cid)) {
+        dropdown.style.display = "none";
+        searchInput.value = "";
+        return;
+      }
+      const op = allOps.find(o => o.id === cid);
+      if (!op) return;
+
+      const mods = {};
+      op.modules.forEach(m => { mods[m.code] = m.curLv; });
+
+      const defEvolve = Math.max(op.curEvolve, Math.min(2, op.maxEvolve));
+      const maxLv = op.maxLevels[defEvolve];
+      const defLevel = defEvolve > op.curEvolve ? Math.min(60, maxLv) : Math.max(op.curLevel, Math.min(60, maxLv));
+
+      targets.push({
+        id: op.id,
+        evolve: defEvolve,
+        level: defLevel,
+        skill_lv: Math.max(op.curSkillLv, Math.min(7, op.maxSkillLv)),
+        mastery: [...op.curMastery],
+        modules: mods,
+      });
+
+      searchInput.value = "";
+      dropdown.style.display = "none";
+      saveAndCalc();
+    }
+
+    function removeTarget(cid) {
+      targets = targets.filter(t => t.id !== cid);
+      saveAndCalc();
+    }
+
+    function updateField(cid, field, val, subKey = null) {
+      const t = targets.find(x => x.id === cid);
+      const op = allOps.find(o => o.id === cid);
+      if (!t || !op) return;
+
+      if (field === "mastery") {
+        t.mastery[subKey] = Number(val);
+      } else if (field === "modules") {
+        t.modules[subKey] = Number(val);
+      } else if (field === "evolve") {
+        t.evolve = Number(val);
+        const maxLv = op.maxLevels[t.evolve];
+        if (!t.level || t.level > maxLv) t.level = maxLv;
+        if (t.evolve === op.curEvolve && t.level < op.curLevel) t.level = op.curLevel;
+      } else if (field === "level") {
+        const maxLv = op.maxLevels[t.evolve];
+        const minLv = t.evolve === op.curEvolve ? op.curLevel : 1;
+        t.level = Math.max(minLv, Math.min(maxLv, Number(val) || minLv));
+      } else {
+        t[field] = Number(val);
+      }
+      saveAndCalc();
+    }
+
+    function saveAndCalc() {
+      localStorage.setItem("arknights_targets_v1", JSON.stringify(targets));
+      renderTargets();
+      syncModeUI();
+      calculate();
+    }
+
+    function makeOptions(min, max, selected) {
+      let html = "";
+      for (let i = min; i <= max; i++) {
+        html += `<option value="${i}" ${i === selected ? "selected" : ""}>${i}</option>`;
+      }
+      return html;
+    }
+
+    function renderTargets() {
+      if (!targets.length) {
+        targetList.innerHTML = `<div style="color:var(--muted);font-size:13px;">尚未手動加入任何幹員。從上方搜尋列點選即可加入。</div>`;
+        return;
+      }
+      targetList.innerHTML = targets.map(t => {
+        const op = allOps.find(o => o.id === t.id);
+        if (!op) return "";
+
+        const tarE = Math.max(op.curEvolve, Math.min(t.evolve ?? op.curEvolve, op.maxEvolve));
+        const maxLv = op.maxLevels[tarE];
+        const minLv = tarE === op.curEvolve ? op.curLevel : 1;
+        const tarLv = Math.max(minLv, Math.min(t.level ?? op.curLevel, maxLv));
+
+        let baseControls = "";
+        if (op.isAltAmiya) {
+          baseControls = `<div class="ctrl-group"><span class="tag">等級 / 精英 / 1~7技與術師阿米婭共用，僅算專精與模組</span></div>`;
+        } else {
+          baseControls = `
+            <div class="ctrl-group">
+              <span>精(${op.curEvolve}→</span>
+              <select onchange="updateField('${op.id}','evolve',this.value)">
+                ${makeOptions(op.curEvolve, op.maxEvolve, tarE)}
+              </select><span>)</span>
+            </div>
+            <div class="ctrl-group">
+              <span>Lv.</span>
+              <input type="number" min="${minLv}" max="${maxLv}" value="${tarLv}"
+                onchange="updateField('${op.id}','level',this.value)" />
+              <span class="tag">/${maxLv}</span>
+            </div>
+            ${op.maxSkillLv > 1 ? `
+            <div class="ctrl-group">
+              <span>技(${op.curSkillLv}→</span>
+              <select onchange="updateField('${op.id}','skill_lv',this.value)">
+                ${makeOptions(op.curSkillLv, op.maxSkillLv, Math.max(op.curSkillLv, t.skill_lv))}
+              </select><span>)</span>
+            </div>` : ""}`;
+        }
+
+        let masteryHtml = "";
+        if (op.maxEvolve >= 2) {
+          for (let i = 0; i < op.skillCount; i++) {
+            const curM = op.curMastery[i] || 0;
+            const maxM = op.maxMastery[i] || 3;
+            const tarM = t.mastery[i] ?? curM;
+            masteryHtml += `
+              <div class="ctrl-group">
+                <span>${i + 1}技(${curM}→</span>
+                <select onchange="updateField('${op.id}','mastery',this.value,${i})">
+                  ${makeOptions(curM, maxM, Math.max(curM, tarM))}
+                </select><span>)</span>
+              </div>`;
+          }
+        }
+
+        let modHtml = op.modules.map(m => {
+          const tarLvM = t.modules[m.code] ?? m.curLv;
+          return `
+            <div class="ctrl-group">
+              <span>模${m.code}(${m.curLv}→</span>
+              <select onchange="updateField('${op.id}','modules',this.value,'${m.code}')">
+                ${makeOptions(m.curLv, 3, Math.max(m.curLv, tarLvM))}
+              </select><span>)</span>
+            </div>`;
+        }).join("");
+
+        return `
+          <div class="op-card">
+            <div class="op-header">
+              <span class="op-name">${op.name} <span class="tag">${op.owned ? `(現 精${op.curEvolve} Lv.${op.curLevel})` : "(未擁有)"}</span></span>
+              <button class="btn-del" onclick="removeTarget('${op.id}')">移除</button>
+            </div>
+            <div class="controls">
+              ${baseControls}
+              ${masteryHtml}
+              ${modHtml}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    /* 核心計算呼叫與五大區塊渲染 */
+    async function calculate() {
+      const res = await fetch("/api/calculate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: activeMode,
+          scope: selScope.value,
+          targets,
+        }),
+      });
+      const data = await res.json();
+      lastResult = data.items || [];
+      lastSummary = data.summary || null;
+      lastBenchmarks = data.benchmarks || { my_goal: {}, full_no_mod: {}, full_with_mod: {} };
+
+      const opCnt = lastSummary ? lastSummary.activeOpCount : 0;
+      const scopeText = selScope.value === "owned" ? "僅已擁有" : "全圖鑑";
+      document.getElementById("activeModeLabel").textContent =
+        activeMode === "manual"
+          ? `目前顯示：${MODE_META.manual.label}（共 ${opCnt} 人）`
+          : `目前顯示：${MODE_META[activeMode].label}｜${scopeText} ${opCnt} 人`;
+
+      renderUpBoard();
+      renderSections();
+    }
+
+    function renderItemCard(item, useBreakdown) {
+      const isBlue = item.category === "blue";
+      const isChip = item.category === "chip";
+      const isCatalyst = item.id === "32001";
+      const isUp = isBlue && upSlots.includes(item.id);
+      const showDeficit = (isBlue && useBreakdown) ? item.totalDeficit : item.deficit;
+      const lackVerb = (isBlue && useBreakdown) || isChip ? "需刷" : "缺";
+
+      const mainLabel = showDeficit > 0
+        ? `<div class="item-main-num num-deficit">${lackVerb} ${fmt(showDeficit)}</div>`
+        : `<div class="item-main-num num-ok">已足夠</div>`;
+
+      const craftHtml = item.crafted > 0 ? `<div class="num-craft">可合 ${fmt(item.crafted)}</div>` : "";
+
+      let bdHtml = "";
+      if (isBlue && useBreakdown && item.breakdownDeficit > 0) {
+        bdHtml = `<div class="bd-pill" title="來自金/紫材料缺口向下拆解">直缺 ${fmt(item.deficit)} · 拆解 +${fmt(item.breakdownDeficit)}</div>`;
+      } else if (isChip && item.chipBreakdownNeed > 0) {
+        const directChipNeed = Math.max(0, item.need - item.chipBreakdownNeed);
+        bdHtml = directChipNeed > 0
+          ? `<div class="bd-pill pill-purple" title="包含 4★ 直接精二消耗與 5★/6★ 金雙晶片 1:2 拆解">4★直需 ${fmt(directChipNeed)} · 金拆 +${fmt(item.chipBreakdownNeed)}</div>`
+          : `<div class="bd-pill pill-purple" title="來自 5★/6★ 金雙晶片缺口 1:2 拆解">金晶片拆解 +${fmt(item.chipBreakdownNeed)}</div>`;
+      } else if (isCatalyst && item.chipBreakdownNeed > 0) {
+        bdHtml = `<div class="bd-pill pill-purple" title="合成全部缺口金雙晶片所需的晶片助劑（膠水）">金晶片合成用</div>`;
+      }
+
+      const displayName = isCatalyst ? `${item.name} (膠水)` : item.name;
+
+      return `
+        <div class="item-card ${isUp ? "is-up-highlight" : ""}" title="${displayName}｜總需 ${fmt(item.need)} / 現有 ${fmt(item.have)}">
+          ${isUp ? `<span class="up-corner-badge">UP</span>` : ""}
+          <div class="icon-wrap tier-${item.tier}">
+            ${getIconImg(item.iconId, item.name)}
+          </div>
+          <div class="item-name">${displayName}</div>
+          ${mainLabel}
+          <div class="item-sub">現有 ${fmt(item.have)} / 需 ${fmt(item.need)}</div>
+          ${craftHtml}
+          ${bdHtml}
+        </div>`;
+    }
+
+    function renderResourceCards(summary) {
+      if (!summary) return "";
+      const cards = [];
+      const hideOk = onlyDeficit.checked;
+
+      const lmd = summary.lmd;
+      if (!hideOk || lmd.deficit > 0) {
+        cards.push(`
+          <div class="item-card wide-card">
+            <div class="icon-wrap tier-4">${getIconImg(lmd.iconId, "龙门币")}</div>
+            <div class="item-name">龍門幣</div>
+            <div class="item-main-num ${lmd.deficit > 0 ? "num-deficit" : "num-ok"}">
+              ${lmd.deficit > 0 ? `缺 ${fmt(lmd.deficit)}` : "已足夠"}
+            </div>
+            <div class="item-sub">總需 ${fmt(lmd.need)} / 現有 ${fmt(lmd.have)}</div>
+          </div>`);
+      }
+
+      const exp = summary.exp;
+      if (!summary.hasConst) {
+        cards.push(`
+          <div class="item-card wide-card">
+            <div class="icon-wrap tier-5">${getIconImg(exp.iconId, "高级作战记录")}</div>
+            <div class="item-name">高級作戰紀錄（金錄影帶）</div>
+            <div class="item-main-num tag">未載入常數表</div>
+            <div class="item-sub">請放入 data/gamedata_const.json</div>
+          </div>`);
+      } else if (!hideOk || exp.deficit > 0) {
+        const goldTapes = Math.ceil(exp.deficit / 2000);
+        const t = exp.tapes || {};
+        cards.push(`
+          <div class="item-card wide-card" title="倉庫錄影帶：金 ${t.gold || 0} / 黃 ${t.yellow || 0} / 藍 ${t.blue || 0} / 綠 ${t.green || 0}">
+            <div class="icon-wrap tier-5">${getIconImg(exp.iconId, "高级作战记录")}</div>
+            <div class="item-name">高級作戰紀錄（金錄影帶）</div>
+            <div class="item-main-num ${exp.deficit > 0 ? "num-deficit" : "num-ok"}">
+              ${exp.deficit > 0 ? `缺 ${fmt(goldTapes)} 張` : "已足夠"}
+            </div>
+            <div class="item-sub">
+              經驗缺 ${fmt(exp.deficit)}（總需 ${fmt(exp.need)} / 現有 ${fmt(exp.have)}）<br/>
+              庫存錄影帶：金${fmt(t.gold)} · 黃${fmt(t.yellow)} · 藍${fmt(t.blue)} · 綠${fmt(t.green)}
+            </div>
+          </div>`);
+      }
+
+      return cards.join("");
+    }
+
+    function renderSections() {
+      if (activeMode === "manual" && !targets.length) {
+        sectionsContainer.innerHTML = `<div class="empty-msg">目前在「手動自訂清單」模式，尚未加入任何幹員。</div>`;
+        return;
+      }
+      if (!lastSummary) return;
+
+      const hideOk = onlyDeficit.checked;
+      const useBreakdown = chkBreakdownBlue.checked;
+
+      const filterAndSort = (cat) => {
+        return lastResult
+          .filter(i => {
+            if (i.category !== cat) return false;
+            const def = (cat === "blue" && useBreakdown) ? i.totalDeficit : i.deficit;
+            if (hideOk && def <= 0) return false;
+            if (!useBreakdown && cat === "blue" && i.need === 0) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const da = (cat === "blue" && useBreakdown) ? a.totalDeficit : a.deficit;
+            const db = (cat === "blue" && useBreakdown) ? b.totalDeficit : b.deficit;
+            return (db - da) || (b.tier - a.tier);
+          });
+      };
+
+      const gpList = filterAndSort("gold_purple");
+      const blueList = filterAndSort("blue");
+      const gwList = filterAndSort("green_white");
+
+      const baseList = filterAndSort("base_resource").sort((a, b) => {
+        const oa = BASE_RESOURCE_ORDER[a.id] || 10;
+        const ob = BASE_RESOURCE_ORDER[b.id] || 10;
+        if (oa !== ob) return oa - ob;
+        return (b.deficit - a.deficit) || (b.tier - a.tier);
+      });
+
+      const chipList = filterAndSort("chip").sort((a, b) => (b.tier - a.tier) || (b.deficit - a.deficit));
+
+      const resCardsHtml = renderResourceCards(lastSummary);
+
+      const sections = [
+        {
+          cls: "sec-gp",
+          title: "金紫材料（T5 / T4）",
+          desc: useBreakdown ? "原始高階缺口（已同步向下折算進藍材料與上方活動看板）" : "原始高階材料缺口",
+          html: gpList.map(i => renderItemCard(i, useBreakdown)).join(""),
+        },
+        {
+          cls: "sec-blue",
+          title: "藍材料（T3 · 刷關主力）",
+          desc: useBreakdown ? "已將金紫缺口等比例折算至藍材料，並先扣除剩餘散料與綠白可合量（標有 UP 者為當期活動材料）" : "僅顯示幹員直接消耗的藍材料缺口",
+          html: blueList.map(i => renderItemCard(i, useBreakdown)).join(""),
+        },
+        {
+          cls: "sec-gw",
+          title: "綠白材料（T2 / T1）",
+          desc: "僅顯示直接消耗缺口（不從藍材料往下拆）",
+          html: gwList.map(i => renderItemCard(i, useBreakdown)).join(""),
+        },
+        {
+          cls: "sec-base",
+          title: "龍門幣・作戰紀錄・技巧概要・晶片助劑（膠水）・模組材料",
+          desc: "經驗值折算為金錄影帶；金雙晶片所需的晶片助劑（膠水）直接列在技巧概要旁",
+          html: resCardsHtml + baseList.map(i => renderItemCard(i, useBreakdown)).join(""),
+        },
+        {
+          cls: "sec-chip",
+          title: "職業晶片（紫晶片組・小晶片）",
+          desc: "金雙晶片缺口已自動 1:2 拆解併入紫晶片組並隱藏（膠水移至上方技巧概要旁），只留需要直接刷關的晶片",
+          html: chipList.map(i => renderItemCard(i, useBreakdown)).join(""),
+        },
+      ];
+
+      const rendered = sections
+        .filter(s => s.html.trim().length > 0)
+        .map(s => `
+          <div class="mat-section">
+            <div class="sec-header ${s.cls}">
+              <span class="sec-title">${s.title}</span>
+              <span class="sec-desc">${s.desc}</span>
+            </div>
+            <div class="item-grid">${s.html}</div>
+          </div>`)
+        .join("");
+
+      sectionsContainer.innerHTML = rendered || `<div class="empty-msg" style="color:var(--ok);">恭喜！倉庫現有資源已完全足夠此模式的所有目標！</div>`;
+    }
+
+    loadOperatorsAndRefresh();
+  </script>
+</body>
+</html>
