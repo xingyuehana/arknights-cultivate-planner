@@ -48,7 +48,7 @@ EXP_ITEM_VALUES = {
     "2004": 2000,  # 高級作戰紀錄（金）
 }
 
-PRESET_MODES = ("my_goal", "full_no_mod", "full_with_mod")
+PRESET_MODES = ( "full_no_mod", "full_with_mod")
 
 DATA = {}
 
@@ -422,31 +422,30 @@ def build_preset_map(preset_mode: str, scope: str) -> dict:
             continue
         cid = op["id"]
 
-        if preset_mode == "my_goal":
-            star = op["star"]
-            if star == 6:
-                p_e = min(2, op["maxEvolve"])
-                p_lv = min(60, op["maxLevels"][p_e])
-                effective_map[cid] = {
-                    "id": cid,
-                    "evolve": max(op["curEvolve"], p_e),
-                    "level": p_lv if p_e > op["curEvolve"] else max(op["curLevel"], p_lv),
-                    "skill_lv": max(op["curSkillLv"], min(7, op["maxSkillLv"])),
-                    "mastery": list(op["maxMastery"]),
-                    "modules": {},
-                }
-            elif star in (4, 5):
-                p_e = min(2, op["maxEvolve"])
-                p_lv = 1
-                effective_map[cid] = {
-                    "id": cid,
-                    "evolve": max(op["curEvolve"], p_e),
-                    "level": p_lv if p_e > op["curEvolve"] else max(op["curLevel"], p_lv),
-                    "skill_lv": max(op["curSkillLv"], min(7, op["maxSkillLv"])),
-                    "mastery": list(op["curMastery"]),
-                    "modules": {},
-                }
-        elif preset_mode in ("full_no_mod", "full_with_mod"):
+        star = op["star"]
+        if star == 6:
+            p_e = min(2, op["maxEvolve"])
+            p_lv = min(60, op["maxLevels"][p_e])
+            effective_map[cid] = {
+                "id": cid,
+                "evolve": max(op["curEvolve"], p_e),
+                "level": p_lv if p_e > op["curEvolve"] else max(op["curLevel"], p_lv),
+                "skill_lv": max(op["curSkillLv"], min(7, op["maxSkillLv"])),
+                "mastery": list(op["maxMastery"]),
+                "modules": {},
+            }
+        elif star in (4, 5):
+            p_e = min(2, op["maxEvolve"])
+            p_lv = 1
+            effective_map[cid] = {
+                "id": cid,
+                "evolve": max(op["curEvolve"], p_e),
+                "level": p_lv if p_e > op["curEvolve"] else max(op["curLevel"], p_lv),
+                "skill_lv": max(op["curSkillLv"], min(7, op["maxSkillLv"])),
+                "mastery": list(op["curMastery"]),
+                "modules": {},
+            }
+        if preset_mode in ("full_no_mod", "full_with_mod"):
             max_e = op["maxEvolve"]
             max_lv = op["maxLevels"][max_e]
             mods = {m["code"]: 3 for m in op["modules"]} if preset_mode == "full_with_mod" else {}
@@ -738,7 +737,7 @@ def api_sync():
 @app.route("/api/calculate", methods=["POST"])
 def api_calculate():
     payload = request.json or {}
-    mode = payload.get("mode", "my_goal")
+    mode = payload.get("mode", "full_no_mod")
     scope = payload.get("scope", "all")
     manual_targets = payload.get("targets", [])
 

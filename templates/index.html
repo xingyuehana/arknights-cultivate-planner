@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <title>明日方舟自用材料計算機</title>
+  <title>明日方舟材料計算機</title>
   <style>
     :root {
       --bg: #12151c; --card: #1b202b; --subcard: #151922; --border: #2c3445;
@@ -204,7 +204,7 @@
     .chip-tile-stat.lack { color: #f87171; }
     .chip-tile-stat.ok { color: var(--ok); }
 
-    /* 四選一全域模式切換列 */
+    /* 三選一全域模式切換列 */
     .mode-bar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
       padding-top: 12px; border-top: 1px solid #2b374d;
@@ -395,7 +395,7 @@
 <body>
   <!-- 頂部標題與一鍵同步 / 更新憑證 -->
   <div class="top-header">
-    <h1>明日方舟自用材料計算機</h1>
+    <h1>明日方舟材料計算機</h1>
     <div class="header-actions">
       <span class="sync-status" id="syncStatus"></span>
       <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一鍵同步森空島倉庫</button>
@@ -463,14 +463,9 @@
       </div>
     </div>
 
-    <!-- 四選一全域模式切換列 -->
+    <!-- 三選一全域模式切換列 -->
     <div class="mode-bar">
       <span class="mode-label">主檢視基準：</span>
-
-      <button class="mode-btn" id="modeBtn_my_goal" onclick="setMode('my_goal')">
-        <div class="mode-btn-title">🎯 我的目標練度</div>
-        <div class="mode-btn-desc">6★ 精二60全專三 / 4~5★ 精二1技7（不開模組）</div>
-      </button>
 
       <button class="mode-btn mode-gold" id="modeBtn_full_no_mod" onclick="setMode('full_no_mod')">
         <div class="mode-btn-title">👑 全幹員滿練（無模組）</div>
@@ -563,7 +558,6 @@
 
   <script>
     const MODE_META = {
-      my_goal: { label: "🎯 我的目標練度（6★精二60全專三 / 4~5★精二1技7，無模組）", short: "我的目標" },
       full_no_mod: { label: "👑 全幹員滿練（無模組）", short: "全滿練(無模)" },
       full_with_mod: { label: "💎 全幹員滿練（含全模組）", short: "全滿練(全模)" },
       manual: { label: "✏️ 手動自訂清單", short: "手動清單" },
@@ -583,13 +577,13 @@
     let catalystStock = null;
 
     let targets = JSON.parse(localStorage.getItem("arknights_targets_v1") || "[]");
-    let activeMode = localStorage.getItem("arknights_mode_v2") || "my_goal";
+    let activeMode = localStorage.getItem("arknights_mode_v2") || "full_no_mod";
     let upSlots = JSON.parse(localStorage.getItem("arknights_up_slots_v1") || "null");
     let chipGridExpanded = localStorage.getItem("arknights_chip_grid_exp") !== "0";
 
     let lastResult = [];
     let lastSummary = null;
-    let lastBenchmarks = { my_goal: {}, full_no_mod: {}, full_with_mod: {} };
+    let lastBenchmarks = { full_no_mod: {}, full_with_mod: {} };
 
     const searchInput = document.getElementById("searchInput");
     const chkOnlyUnowned = document.getElementById("chkOnlyUnowned");
@@ -622,7 +616,7 @@
     if (savedChipOps && ["1", "2", "3"].includes(savedChipOps)) selChipOps.value = savedChipOps;
     const savedCountDual = localStorage.getItem("arknights_chip_dual_v1");
     if (savedCountDual !== null) chkCountDual.checked = savedCountDual === "1";
-    if (!MODE_META[activeMode]) activeMode = "my_goal";
+    if (!MODE_META[activeMode]) activeMode = "full_no_mod";
 
     function getIconImg(iconId, name) {
       if (!iconId) return "";
@@ -833,7 +827,6 @@
       }
 
       const benchDefs = [
-        { key: "my_goal", label: "🎯 我的目標（6★60專三 / 4~5★精二）" },
         { key: "full_no_mod", label: "👑 全滿練（無模組）" },
         { key: "full_with_mod", label: "💎 全滿練（含全模組）" },
       ];
@@ -1204,7 +1197,7 @@
       const data = await res.json();
       lastResult = data.items || [];
       lastSummary = data.summary || null;
-      lastBenchmarks = data.benchmarks || { my_goal: {}, full_no_mod: {}, full_with_mod: {} };
+      lastBenchmarks = data.benchmarks || { full_no_mod: {}, full_with_mod: {} };
 
       const opCnt = lastSummary ? lastSummary.activeOpCount : 0;
       const scopeText = selScope.value === "owned" ? "僅已擁有" : "全圖鑑";
