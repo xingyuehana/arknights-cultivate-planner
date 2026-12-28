@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from flask import Flask, jsonify, render_template, request
 import fetch_skland
+import module_missions
 
 app = Flask(__name__)
 
@@ -340,6 +341,9 @@ def init_data():
         "char_upgrade_gold": char_upgrade_gold,
         "evolve_gold_cost": evolve_gold_cost,
         "preset_cache": {},
+        "missions_data": module_missions.build_missions_data(
+            uniequip_table, char_table, my_chars, op_map
+        ),
     })
     print(f"載入完成！共 {len(operators)} 名幹員、{len(blue_materials)} 種藍材料與 16 種戰備晶片就緒。")
 
@@ -683,6 +687,16 @@ def build_blue_benchmarks(scope: str) -> dict:
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/missions")
+def missions_page():
+    return render_template("missions.html")
+
+
+@app.route("/api/missions")
+def api_missions():
+    return jsonify(DATA["missions_data"])
 
 
 @app.route("/api/operators")

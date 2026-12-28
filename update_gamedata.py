@@ -11,6 +11,7 @@ FILES = [
     "uniequip_table.json",
     "building_data.json",
     "gamedata_const.json",
+    "stage_table.json",
 ]
 
 DATA_DIR = "data"

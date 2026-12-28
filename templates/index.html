@@ -27,6 +27,9 @@
       padding: 7px 14px; border-radius: 7px; font-size: 13.5px; font-weight: bold;
       cursor: pointer; border: 1px solid var(--border); transition: opacity 0.15s, background 0.15s;
     }
+    a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+    .btn-nav { background: #162925; color: #6ee7b7; border-color: #216354; }
+    .btn-nav:hover { background: #1d3832; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-sync { background: #14334a; color: #7dd3fc; border-color: #25638d; }
     .btn-sync:hover:not(:disabled) { background: #1a4361; }
@@ -398,6 +401,7 @@
     <h1>明日方舟材料計算機</h1>
     <div class="header-actions">
       <span class="sync-status" id="syncStatus"></span>
+      <a href="/missions" class="btn btn-nav">🧩 模組任務聚合</a>
       <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一鍵同步森空島倉庫</button>
       <button class="btn btn-cred" onclick="openCredModal()">🔑 更新憑證 (cred)</button>
     </div>

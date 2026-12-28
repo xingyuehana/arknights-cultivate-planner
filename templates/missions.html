@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>模組任務同關聚合 - 明日方舟材料計算機</title>
+  <style>
+    :root {
+      --bg: #12151c; --card: #1b202b; --subcard: #151922; --border: #2c3445;
+      --text: #e6edf3; --muted: #8b949e; --accent: #38bdf8;
+      --danger: #f87171; --ok: #4ade80; --craft: #fbbf24; --purple: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Microsoft JhengHei", sans-serif;
+      background: var(--bg); color: var(--text); padding: 18px 22px 48px;
+    }
+
+    .top-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .title-group { display: flex; flex-direction: column; gap: 3px; }
+    h1 { margin: 0; font-size: 22px; color: var(--accent); }
+    .subtitle { font-size: 12.5px; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .sync-status { font-size: 13px; color: var(--muted); }
+
+    .btn {
+      padding: 7px 14px; border-radius: 7px; font-size: 13.5px; font-weight: bold;
+      cursor: pointer; border: 1px solid var(--border); transition: opacity 0.15s, background 0.15s;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-back { background: #1e2432; color: var(--text); border-color: #3b465e; }
+    .btn-back:hover { background: #273042; }
+    .btn-sync { background: #14334a; color: #7dd3fc; border-color: #25638d; }
+    .btn-sync:hover:not(:disabled) { background: #1a4361; }
+    .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: #4b5d7a; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+
+    .notice-bar {
+      background: #1a2433; border: 1px solid #2e4b6b; color: #bae6fd;
+      border-radius: 8px; padding: 9px 13px; font-size: 12.5px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .notice-bar.warn {
+      background: rgba(120, 53, 15, 0.25); border-color: #92400e; color: #fde68a;
+    }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 13px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 21px; font-weight: bold; }
+    .stat-val.accent { color: var(--accent); }
+    .stat-val.ok { color: var(--ok); }
+    .stat-val.warn { color: var(--craft); }
+    .stat-val.purple { color: var(--purple); }
+    .stat-val.danger { color: var(--danger); }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;
+    }
+
+    .view-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: bold;
+      background: var(--subcard); color: var(--muted); border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #4b5d7a; }
+    .tab-btn.active {
+      background: #142a40; color: #7dd3fc; border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+    .ctrl-box {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
+      background: var(--subcard); border: 1px solid var(--border); padding: 6px 10px; border-radius: 7px;
+    }
+    .ctrl-box label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text); }
+    select, input[type="text"] {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 13px; font-family: inherit;
+    }
+    .search-input { flex: 1; min-width: 220px; padding: 7px 11px; }
+
+    /* 關卡聚合卡片 */
+    .stage-list { display: flex; flex-direction: column; gap: 14px; }
+    .stage-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 11px; overflow: hidden;
+    }
+    .stage-card.multi-ok { border-color: #1f6f47; }
+    .stage-card.multi-warn { border-color: #9a6b16; }
+    .stage-card.multi-hard { border-color: #8c2d38; }
+    .stage-card.all-checked { opacity: 0.62; }
+
+    .stage-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 12px 15px; background: #161b26; border-bottom: 1px solid var(--border);
+    }
+    .stage-title-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .stage-code {
+      font-size: 18px; font-weight: bold; color: #7dd3fc;
+      background: #13283d; border: 1px solid #224d73;
+      padding: 2px 10px; border-radius: 7px; letter-spacing: 0.3px;
+    }
+    .stage-name { font-size: 15px; font-weight: bold; color: var(--text); }
+    .stage-meta-pill {
+      font-size: 11.5px; color: var(--muted);
+      background: #1d2432; border: 1px solid var(--border); padding: 2px 8px; border-radius: 99px;
+    }
+    .stage-meta-pill.ap { color: #fde68a; border-color: #6b5322; background: #262012; }
+
+    .stage-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .status-pill {
+      font-size: 12px; font-weight: bold; padding: 3px 9px; border-radius: 99px;
+      border: 1px solid transparent;
+    }
+    .status-pill.count-multi { background: #14334a; color: #7dd3fc; border-color: #25638d; }
+    .status-pill.count-single { background: #1e2432; color: var(--muted); border-color: var(--border); }
+    .status-pill.ok { background: #143026; color: #86efac; border-color: #166534; }
+    .status-pill.warn { background: #33250e; color: #fcd34d; border-color: #92400e; }
+    .status-pill.hard { background: #3b1d24; color: #fca5a5; border-color: #7f1d1d; }
+
+    .conflict-box {
+      padding: 9px 15px; border-bottom: 1px solid var(--border); font-size: 12.5px; line-height: 1.55;
+    }
+    .conflict-box.hard-bg { background: rgba(127, 29, 29, 0.16); }
+    .conflict-box.warn-bg { background: rgba(120, 53, 15, 0.14); }
+    .conflict-item { display: flex; align-items: baseline; gap: 6px; margin-bottom: 2px; }
+    .conflict-item:last-child { margin-bottom: 0; }
+    .cf-tag {
+      font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 4px; flex-shrink: 0;
+    }
+    .cf-tag.hard { background: #7f1d1d; color: #fecaca; }
+    .cf-tag.warn { background: #78350f; color: #fde68a; }
+    .cf-tag.info { background: #1e3a5f; color: #bae6fd; }
+
+    .mission-rows { display: flex; flex-direction: column; }
+    .mission-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 15px; border-bottom: 1px solid #232a3a;
+      transition: background 0.12s;
+    }
+    .mission-row:last-child { border-bottom: none; }
+    .mission-row:hover { background: #1e2432; }
+    .mission-row.is-checked { opacity: 0.48; }
+    .mission-row.is-checked .mission-desc { text-decoration: line-through; }
+
+    .chk-wrap { padding-top: 2px; }
+    .chk-wrap input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer;
+    }
+    .mission-body { flex: 1; min-width: 0; }
+    .mission-head {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 5px;
+    }
+    .star-6 { color: #fb923c; font-weight: bold; font-size: 13px; }
+    .star-5 { color: #facc15; font-weight: bold; font-size: 13px; }
+    .star-4 { color: #c084fc; font-weight: bold; font-size: 13px; }
+    .op-name { font-size: 15px; font-weight: bold; }
+    .mod-pill {
+      font-size: 11.5px; font-weight: bold; padding: 1px 7px; border-radius: 5px;
+      background: #271a38; color: #d8b4fe; border: 1px solid #5b3a91;
+    }
+    .prof-pill {
+      font-size: 11.5px; padding: 1px 6px; border-radius: 5px;
+      background: #1d2432; color: #cbd5e1; border: 1px solid var(--border);
+    }
+    .ready-pill {
+      font-size: 11.5px; padding: 1px 7px; border-radius: 5px; border: 1px solid transparent;
+    }
+    .ready-pill.ready { background: #143026; color: #86efac; border-color: #166534; }
+    .ready-pill.under_level { background: #33250e; color: #fcd34d; border-color: #92400e; }
+    .ready-pill.unowned { background: #3b1d24; color: #fca5a5; border-color: #7f1d1d; }
+    .unlock-ready-pill {
+      font-size: 11.5px; font-weight: bold; padding: 1px 7px; border-radius: 5px;
+      background: #064e3b; color: #6ee7b7; border: 1px solid #10b981;
+    }
+
+    .mission-desc { font-size: 13.5px; line-height: 1.45; margin-bottom: 6px; color: var(--text); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .c-tag {
+      font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid transparent;
+    }
+    .c-tag.hard { background: rgba(127, 29, 29, 0.42); color: #fecaca; border-color: #991b1b; }
+    .c-tag.warn { background: rgba(120, 53, 15, 0.40); color: #fde68a; border-color: #92400e; }
+    .c-tag.info { background: #132a40; color: #7dd3fc; border-color: #1d4e78; }
+    .c-tag.muted { background: #1b202b; color: var(--muted); border-color: #30394a; }
+
+    .paired-generic {
+      display: flex; align-items: flex-start; gap: 8px;
+      background: var(--subcard); border: 1px solid #262f40; border-radius: 7px;
+      padding: 6px 9px; font-size: 12.2px; color: var(--muted); margin-top: 4px;
+    }
+    .paired-generic input[type="checkbox"] {
+      width: 15px; height: 15px; accent-color: var(--ok); cursor: pointer; margin-top: 1px;
+    }
+    .paired-generic.is-checked .paired-desc { text-decoration: line-through; opacity: 0.6; }
+    .paired-label {
+      font-size: 11px; color: #7dd3fc; font-weight: bold; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* 通用累計任務網格 */
+    .generic-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 11px;
+    }
+    @media (max-width: 520px) {
+      .generic-grid { grid-template-columns: 1fr; }
+    }
+    .generic-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 13px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .generic-card.is-checked { opacity: 0.5; }
+    .generic-card.is-checked .mission-desc { text-decoration: line-through; }
+
+    .empty-msg {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 28px; text-align: center; color: var(--muted); font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-header">
+    <div class="title-group">
+      <h1>🧩 模組任務同關聚合</h1>
+      <div class="subtitle">排除已解鎖（level ≥ 1）模組，將指定關卡任務依關卡分組並即時偵測同場條件衝突；打勾進度暫存於本機瀏覽器。</div>
+    </div>
+    <div class="header-actions">
+      <span class="sync-status" id="syncStatus"></span>
+      <a href="/" class="btn btn-back">← 返回材料計算機</a>
+      <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一鍵同步森空島</button>
+    </div>
+  </div>
+
+  <div id="stageTableNotice" class="notice-bar warn" style="display:none;">
+    <span>⚠️ 尚未偵測到 <code>data/stage_table.json</code>，目前以任務文字解析關卡號。雙擊「更新遊戲資料.bat」更新後重開 <code>app.py</code>，即可補齊官方準確關卡號、關卡名稱與理智消耗。</span>
+  </div>
+  <div id="pruneNotice" class="notice-bar" style="display:none;"></div>
+
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="panel">
+    <div class="view-tabs">
+      <button class="tab-btn active" id="tabStage" onclick="setView('stage')">🗺️ 按關卡聚合（指定關卡任務）</button>
+      <button class="tab-btn" id="tabGeneric" onclick="setView('generic')">📋 通用累計任務一覽</button>
+    </div>
+
+    <div class="controls-row">
+      <div class="ctrl-box">
+        <span>篩選範圍：</span>
+        <select id="selScope">
+          <option value="ready" selected>已擁有且達解鎖門檻（可立即解）</option>
+          <option value="owned">已擁有全部未解鎖</option>
+          <option value="all">全圖鑑未解鎖</option>
+        </select>
+      </div>
+
+      <div class="ctrl-box" id="sortBox">
+        <span>排序：</span>
+        <select id="selSort">
+          <option value="count" selected>同關幹員數最多</option>
+          <option value="conflict_free">無硬衝突同刷優先</option>
+          <option value="ap">理智消耗最低</option>
+          <option value="code">關卡號順序</option>
+        </select>
+      </div>
+
+      <div class="ctrl-box" id="multiBox">
+        <label><input type="checkbox" id="chkOnlyMulti" /><span>只看多幹員同關（≥2 人）</span></label>
+      </div>
+
+      <div class="ctrl-box" id="noHardBox">
+        <label><input type="checkbox" id="chkOnlyNoHard" /><span>只看無硬衝突</span></label>
+      </div>
+
+      <div class="ctrl-box">
+        <label><input type="checkbox" id="chkHideChecked" /><span>隱藏已打勾</span></label>
+      </div>
+
+      <input type="text" class="search-input" id="searchInput" placeholder="搜尋幹員簡體名、關卡號（如 3-4 / S2-3 / MN-2）、模組或任務關鍵字..." autocomplete="off" />
+
+      <button class="btn btn-ghost btn-sm" onclick="clearAllChecks()">清除全部暫存勾選</button>
+    </div>
+  </div>
+
+  <div id="contentContainer">
+    <div class="empty-msg">載入模組任務資料中...</div>
+  </div>
+
+  <script>
+    const CHECKS_KEY = "arknights_mission_checks_v1";
+    const PREF_SCOPE_KEY = "arknights_missions_scope_v1";
+    const PREF_SORT_KEY = "arknights_missions_sort_v1";
+    const PREF_VIEW_KEY = "arknights_missions_view_v1";
+    const PREF_ONLY_MULTI_KEY = "arknights_missions_only_multi_v1";
+    const PREF_ONLY_NO_HARD_KEY = "arknights_missions_only_no_hard_v1";
+    const PREF_HIDE_CHECKED_KEY = "arknights_missions_hide_checked_v1";
+
+    const PROF_MAP_TC = {
+      PIONEER: "先鋒", WARRIOR: "近衛", TANK: "重裝", SNIPER: "狙擊",
+      CASTER: "術師", MEDIC: "醫療", SUPPORT: "輔助", SPECIAL: "特種",
+    };
+    const POS_MAP_TC = { MELEE: "近戰位", RANGED: "遠程位" };
+
+    let payload = null;
+    let checks = loadChecks();
+    let activeView = localStorage.getItem(PREF_VIEW_KEY) || "stage";
+    if (activeView !== "stage" && activeView !== "generic") activeView = "stage";
+
+    const selScope = document.getElementById("selScope");
+    const selSort = document.getElementById("selSort");
+    const chkOnlyMulti = document.getElementById("chkOnlyMulti");
+    const chkOnlyNoHard = document.getElementById("chkOnlyNoHard");
+    const chkHideChecked = document.getElementById("chkHideChecked");
+    const searchInput = document.getElementById("searchInput");
+    const syncStatus = document.getElementById("syncStatus");
+    const btnQuickSync = document.getElementById("btnQuickSync");
+    const pruneNotice = document.getElementById("pruneNotice");
+    const stageTableNotice = document.getElementById("stageTableNotice");
+    const statsGrid = document.getElementById("statsGrid");
+    const contentContainer = document.getElementById("contentContainer");
+
+    // 預設範圍固定為 ready（已擁有且達解鎖門檻）
+    const savedScope = localStorage.getItem(PREF_SCOPE_KEY);
+    selScope.value = ["ready", "owned", "all"].includes(savedScope) ? savedScope : "ready";
+    const savedSort = localStorage.getItem(PREF_SORT_KEY);
+    if (["count", "conflict_free", "ap", "code"].includes(savedSort)) selSort.value = savedSort;
+    chkOnlyMulti.checked = localStorage.getItem(PREF_ONLY_MULTI_KEY) === "1";
+    chkOnlyNoHard.checked = localStorage.getItem(PREF_ONLY_NO_HARD_KEY) === "1";
+    chkHideChecked.checked = localStorage.getItem(PREF_HIDE_CHECKED_KEY) === "1";
+
+    function loadChecks() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(CHECKS_KEY) || "{}");
+        return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveChecks() {
+      localStorage.setItem(CHECKS_KEY, JSON.stringify(checks));
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function naturalCompare(a, b) {
+      return String(a || "").localeCompare(String(b || ""), "en", { numeric: true, sensitivity: "base" });
+    }
+
+    function isChecked(missionId) {
+      return Boolean(missionId && checks[missionId]);
+    }
+
+    function toggleCheck(missionId, checked) {
+      if (!missionId) return;
+      if (checked) {
+        checks[missionId] = 1;
+      } else {
+        delete checks[missionId];
+      }
+      saveChecks();
+      render();
+    }
+
+    function clearAllChecks() {
+      const cnt = Object.keys(checks).length;
+      if (!cnt) return;
+      if (!confirm(`確定要清除本機暫存的 ${cnt} 條任務勾選紀錄嗎？`)) return;
+      checks = {};
+      saveChecks();
+      pruneNotice.style.display = "none";
+      render();
+    }
+
+    function pruneStaleChecks(modules) {
+      const validIds = new Set();
+      for (const m of modules) {
+        if (m.stageMission?.id) validIds.add(m.stageMission.id);
+        if (m.genericMission?.id) validIds.add(m.genericMission.id);
+      }
+      let removed = 0;
+      for (const mid of Object.keys(checks)) {
+        if (!validIds.has(mid)) {
+          delete checks[mid];
+          removed++;
+        }
+      }
+      if (removed > 0) {
+        saveChecks();
+        pruneNotice.textContent = `🧹 已自動清除 ${removed} 條暫存勾選（對應模組已於遊戲內解鎖並同步）。`;
+        pruneNotice.style.display = "flex";
+      }
+    }
+
+    async function loadMissions() {
+      const res = await fetch("/api/missions");
+      payload = await res.json();
+      stageTableNotice.style.display = payload.hasStageTable ? "none" : "flex";
+      pruneStaleChecks(payload.modules || []);
+      syncViewUI();
+      render();
+    }
+
+    async function quickSync() {
+      btnQuickSync.disabled = true;
+      syncStatus.style.color = "var(--accent)";
+      syncStatus.textContent = "正在從森空島拉取最新資料...";
+      try {
+        const res = await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          syncStatus.style.color = "var(--danger)";
+          syncStatus.textContent = `同步失敗：${data.error || "請回主頁更新憑證"}`;
+          return;
+        }
+        await loadMissions();
+        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        syncStatus.style.color = "var(--ok)";
+        syncStatus.textContent = `✅ ${now} 同步完成，已自動更新未解鎖模組清單`;
+      } catch (err) {
+        syncStatus.style.color = "var(--danger)";
+        syncStatus.textContent = `同步連線失敗：${err.message}`;
+      } finally {
+        btnQuickSync.disabled = false;
+      }
+    }
+
+    function setView(view) {
+      activeView = view;
+      localStorage.setItem(PREF_VIEW_KEY, view);
+      syncViewUI();
+      render();
+    }
+
+    function syncViewUI() {
+      document.getElementById("tabStage").classList.toggle("active", activeView === "stage");
+      document.getElementById("tabGeneric").classList.toggle("active", activeView === "generic");
+      const isStage = activeView === "stage";
+      document.getElementById("sortBox").style.display = isStage ? "inline-flex" : "none";
+      document.getElementById("multiBox").style.display = isStage ? "inline-flex" : "none";
+      document.getElementById("noHardBox").style.display = isStage ? "inline-flex" : "none";
+    }
+
+    selScope.addEventListener("change", () => {
+      localStorage.setItem(PREF_SCOPE_KEY, selScope.value);
+      render();
+    });
+    selSort.addEventListener("change", () => {
+      localStorage.setItem(PREF_SORT_KEY, selSort.value);
+      render();
+    });
+    chkOnlyMulti.addEventListener("change", () => {
+      localStorage.setItem(PREF_ONLY_MULTI_KEY, chkOnlyMulti.checked ? "1" : "0");
+      render();
+    });
+    chkOnlyNoHard.addEventListener("change", () => {
+      localStorage.setItem(PREF_ONLY_NO_HARD_KEY, chkOnlyNoHard.checked ? "1" : "0");
+      render();
+    });
+    chkHideChecked.addEventListener("change", () => {
+      localStorage.setItem(PREF_HIDE_CHECKED_KEY, chkHideChecked.checked ? "1" : "0");
+      render();
+    });
+    searchInput.addEventListener("input", render);
+
+    function filterModules(modules) {
+      const scope = selScope.value;
+      const q = searchInput.value.trim().toLowerCase();
+      const stageMeta = payload.stageMeta || {};
+
+      return modules.filter(m => {
+        if (scope === "ready" && m.readiness !== "ready") return false;
+        if (scope === "owned" && !m.owned) return false;
+        if (!q) return true;
+
+        const st = m.stageMission ? (stageMeta[m.stageMission.jumpStageId] || {}) : {};
+        const haystack = [
+          m.opName,
+          m.equipName,
+          m.equipCode,
+          m.professionName,
+          st.code,
+          st.name,
+          st.eventLabel,
+          m.stageMission?.desc,
+          m.genericMission?.desc,
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    function analyzeStageConflicts(activeItems) {
+      const hard = [];
+      const warn = [];
+      const info = [];
+      if (activeItems.length <= 1) {
+        return { uniqueOpCount: activeItems.length, hard, warn, info };
+      }
+
+      const uniqueOpMap = new Map();
+      for (const m of activeItems) {
+        if (!uniqueOpMap.has(m.charId)) uniqueOpMap.set(m.charId, m);
+      }
+      const uniqueOps = Array.from(uniqueOpMap.values());
+      const uniqueOpCount = uniqueOps.length;
+
+      // 同一幹員有多個未解鎖模組任務於同關
+      if (activeItems.length > uniqueOpCount) {
+        const seen = new Map();
+        for (const m of activeItems) {
+          seen.set(m.charId, (seen.get(m.charId) || 0) + 1);
+        }
+        for (const [cid, cnt] of seen.entries()) {
+          if (cnt > 1) {
+            const name = uniqueOpMap.get(cid).opName;
+            info.push(`「${name}」有 ${cnt} 個模組任務都在本關，但實戰需注意同一幹員僅能裝備單一模組。`);
+          }
+        }
+      }
+
+      if (uniqueOpCount <= 1) {
+        return { uniqueOpCount, hard, warn, info };
+      }
+
+      // 1. 單人／人數上限／部署上限
+      const soloOps = uniqueOps.filter(m => m.stageMission.constraints.soloOnly);
+      if (soloOps.length > 0) {
+        const names = soloOps.map(m => m.opName).join("、");
+        hard.push(`單人獨佔：${names} 要求僅限本人上陣，無法與其他 ${uniqueOpCount - 1} 名幹員同場。`);
+      } else {
+        let strictest = null;
+        for (const m of uniqueOps) {
+          const cap = m.stageMission.constraints.maxTotal;
+          if (cap !== null && cap !== undefined) {
+            if (!strictest || cap < strictest.stageMission.constraints.maxTotal) {
+              strictest = m;
+            }
+          }
+        }
+        if (strictest && uniqueOpCount > strictest.stageMission.constraints.maxTotal) {
+          const cap = strictest.stageMission.constraints.maxTotal;
+          const supNote = strictest.stageMission.constraints.includesSupportCap ? "（含助戰）" : "";
+          hard.push(`人數超限：${strictest.opName} 限制全隊最多 ${cap} 人${supNote}，目前同關有 ${uniqueOpCount} 名幹員，需分批解。`);
+        } else if (strictest && strictest.stageMission.constraints.includesSupportCap && uniqueOpCount >= strictest.stageMission.constraints.maxTotal) {
+          warn.push(`助戰名額限制：${strictest.opName} 的上限 ${strictest.stageMission.constraints.maxTotal} 人包含助戰，同刷請勿借人。`);
+        }
+      }
+
+      for (const m of uniqueOps) {
+        const depCap = m.stageMission.constraints.maxDeployOther;
+        if (depCap !== null && depCap !== undefined && uniqueOpCount - 1 > depCap) {
+          hard.push(`部署上限：${m.opName} 限制最多部署本人＋${depCap} 名其他幹員，無法讓全部 ${uniqueOpCount} 人同時上場。`);
+        }
+      }
+
+      // 2. 兩兩配對衝突（同角色異形態、禁職業、限職業、限站位、限星級、首發部署）
+      for (let i = 0; i < uniqueOps.length; i++) {
+        for (let j = i + 1; j < uniqueOps.length; j++) {
+          const A = uniqueOps[i];
+          const B = uniqueOps[j];
+          const cA = A.stageMission.constraints;
+          const cB = B.stageMission.constraints;
+
+          if (A.baseCharId === B.baseCharId && A.charId !== B.charId) {
+            hard.push(`同角互斥：${A.opName} 與 ${B.opName} 為同角色不同形態，無法同時編入一隊。`);
+            continue;
+          }
+
+          if (cA.forbidOtherProfs.includes(B.profession)) {
+            hard.push(`禁職業衝突：${A.opName} 禁其他${PROF_MAP_TC[B.profession] || B.profession}，與 ${B.opName} 衝突。`);
+          }
+          if (cB.forbidOtherProfs.includes(A.profession)) {
+            hard.push(`禁職業衝突：${B.opName} 禁其他${PROF_MAP_TC[A.profession] || A.profession}，與 ${A.opName} 衝突。`);
+          }
+
+          if (cA.allowOtherProfs.length > 0 && !cA.allowOtherProfs.includes(B.profession)) {
+            const allowTxt = cA.allowOtherProfs.map(p => PROF_MAP_TC[p] || p).join("／");
+            hard.push(`限職業衝突：${A.opName} 要求其他隊員限${allowTxt}，與 ${B.opName}（${B.professionName}）衝突。`);
+          }
+          if (cB.allowOtherProfs.length > 0 && !cB.allowOtherProfs.includes(A.profession)) {
+            const allowTxt = cB.allowOtherProfs.map(p => PROF_MAP_TC[p] || p).join("／");
+            hard.push(`限職業衝突：${B.opName} 要求其他隊員限${allowTxt}，與 ${A.opName}（${A.professionName}）衝突。`);
+          }
+
+          if (cA.allowOtherPos && B.position && B.position !== cA.allowOtherPos) {
+            hard.push(`限站位衝突：${A.opName} 要求其他隊員限${POS_MAP_TC[cA.allowOtherPos] || cA.allowOtherPos}，與 ${B.opName}（${B.positionName}）衝突。`);
+          }
+          if (cB.allowOtherPos && A.position && A.position !== cB.allowOtherPos) {
+            hard.push(`限站位衝突：${B.opName} 要求其他隊員限${POS_MAP_TC[cB.allowOtherPos] || cB.allowOtherPos}，與 ${A.opName}（${A.positionName}）衝突。`);
+          }
+
+          if (cA.allowOtherStar && B.star !== cA.allowOtherStar) {
+            hard.push(`限星級衝突：${A.opName} 要求其他隊員限 ${cA.allowOtherStar}★，與 ${B.opName}（${B.star}★）衝突。`);
+          }
+          if (cB.allowOtherStar && A.star !== cB.allowOtherStar) {
+            hard.push(`限星級衝突：${B.opName} 要求其他隊員限 ${cB.allowOtherStar}★，與 ${A.opName}（${A.star}★）衝突。`);
+          }
+
+          if (cA.firstDeploy && cB.firstDeploy) {
+            hard.push(`首發衝突：${A.opName} 與 ${B.opName} 皆要求第一位部署。`);
+          }
+        }
+      }
+
+      // 3. 軟衝突（操作／節奏／資源競爭）
+      const specKillOps = uniqueOps.filter(m => m.stageMission.constraints.specificEnemyKill);
+      const anyKillOps = uniqueOps.filter(m => m.stageMission.constraints.needsKill);
+      if (specKillOps.length >= 2) {
+        warn.push(`特定敵人擊殺競爭：${specKillOps.map(m => m.opName).join("、")} 均需擊殺指定敵人，請確認場上數量夠分配。`);
+      } else if (anyKillOps.length >= 2) {
+        warn.push(`擊殺數分配：${anyKillOps.map(m => m.opName).join("、")} 皆有擊殺要求，注意尾刀分配。`);
+      }
+
+      const dmgOps = uniqueOps.filter(m => m.stageMission.constraints.needsDamage);
+      if (dmgOps.length >= 2) {
+        warn.push(`傷害／爆發競爭：${dmgOps.map(m => m.opName).join("、")} 皆要求造成足量傷害或元素爆發。`);
+      }
+
+      const skillOps = uniqueOps.filter(m => m.stageMission.constraints.needsSkill);
+      if (skillOps.length >= 2) {
+        warn.push(`開技節奏注意：${skillOps.map(m => m.opName).join("、")} 皆需開技次數，必要時稍微拖波次。`);
+      }
+
+      return { uniqueOpCount, hard, warn, info };
+    }
+
+    function renderTags(tags) {
+      if (!tags || !tags.length) return "";
+      return `<div class="tag-row">${tags.map(t =>
+        `<span class="c-tag ${esc(t.severity)}">${esc(t.label)}</span>`
+      ).join("")}</div>`;
+    }
+
+    function renderStats(filtered, stageGroups) {
+      const st = payload.stats || {};
+      const multiCount = stageGroups.filter(g => g.analysis.uniqueOpCount >= 2).length;
+      const multiCleanCount = stageGroups.filter(g => g.analysis.uniqueOpCount >= 2 && g.analysis.hard.length === 0).length;
+      const checkedCount = Object.keys(checks).length;
+
+      statsGrid.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">總任務模組數</div>
+          <div class="stat-val">${st.totalMissionModules ?? 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">已解鎖（已排除）</div>
+          <div class="stat-val ok">${st.unlocked ?? 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">可立即解（已達門檻）</div>
+          <div class="stat-val accent">${st.ready ?? 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">未達等級／精二</div>
+          <div class="stat-val warn">${st.underLevel ?? 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">未擁有幹員模組</div>
+          <div class="stat-val danger">${st.unowned ?? 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">目前符合模組數</div>
+          <div class="stat-val purple">${filtered.length}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">多幹員同關（可同刷）</div>
+          <div class="stat-val ok">${multiCount} <span style="font-size:13px;color:var(--muted);">(${multiCleanCount} 無硬衝)</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">本機暫存已打勾</div>
+          <div class="stat-val accent">${checkedCount}</div>
+        </div>
+      `;
+    }
+
+    function buildStageGroups(filtered) {
+      const stageMeta = payload.stageMeta || {};
+      const map = new Map();
+      for (const m of filtered) {
+        if (!m.stageMission) continue;
+        const sid = m.stageMission.jumpStageId;
+        if (!map.has(sid)) {
+          map.set(sid, {
+            stageId: sid,
+            meta: stageMeta[sid] || { code: sid, name: "", apCost: null, stageTypeLabel: "", eventLabel: "", hasNormalEnv: false },
+            items: [],
+          });
+        }
+        map.get(sid).items.push(m);
+      }
+
+      const groups = [];
+      for (const g of map.values()) {
+        const activeItems = g.items.filter(m => !isChecked(m.stageMission.id));
+        const analysis = analyzeStageConflicts(activeItems);
+        groups.push({
+          ...g,
+          activeItems,
+          checkedCount: g.items.length - activeItems.length,
+          analysis,
+        });
+      }
+      return groups;
+    }
+
+    function renderStageView(allGroups) {
+      const onlyMulti = chkOnlyMulti.checked;
+      const onlyNoHard = chkOnlyNoHard.checked;
+      const hideChecked = chkHideChecked.checked;
+      const sortKey = selSort.value;
+
+      let groups = allGroups.filter(g => {
+        if (hideChecked && g.activeItems.length === 0) return false;
+        if (onlyMulti && g.analysis.uniqueOpCount < 2) return false;
+        if (onlyNoHard && g.analysis.hard.length > 0) return false;
+        return true;
+      });
+
+      groups.sort((a, b) => {
+        const apA = a.meta.apCost === null || a.meta.apCost === undefined ? 9999 : a.meta.apCost;
+        const apB = b.meta.apCost === null || b.meta.apCost === undefined ? 9999 : b.meta.apCost;
+        const codeCmp = naturalCompare(a.meta.code, b.meta.code);
+
+        if (sortKey === "conflict_free") {
+          const cleanA = a.analysis.hard.length === 0 ? 1 : 0;
+          const cleanB = b.analysis.hard.length === 0 ? 1 : 0;
+          return (cleanB - cleanA)
+            || (b.analysis.uniqueOpCount - a.analysis.uniqueOpCount)
+            || (a.analysis.warn.length - b.analysis.warn.length)
+            || (apA - apB)
+            || codeCmp;
+        }
+        if (sortKey === "ap") {
+          return (apA - apB)
+            || (b.analysis.uniqueOpCount - a.analysis.uniqueOpCount)
+            || (a.analysis.hard.length - b.analysis.hard.length)
+            || codeCmp;
+        }
+        if (sortKey === "code") {
+          return codeCmp;
+        }
+        // 預設：同關未勾選幹員數最多 -> 硬衝突少 -> 軟衝突少 -> 理智低 -> 關卡號
+        return (b.analysis.uniqueOpCount - a.analysis.uniqueOpCount)
+          || (a.analysis.hard.length - b.analysis.hard.length)
+          || (a.analysis.warn.length - b.analysis.warn.length)
+          || (apA - apB)
+          || codeCmp;
+      });
+
+      if (!groups.length) {
+        contentContainer.innerHTML = `<div class="empty-msg">沒有符合目前篩選條件的關卡任務。可放寬範圍或取消「只看多幹員同關／無硬衝突」。</div>`;
+        return;
+      }
+
+      contentContainer.innerHTML = `<div class="stage-list">${groups.map(g => {
+        const m = g.meta;
+        const a = g.analysis;
+        const allDone = g.activeItems.length === 0;
+        let cardCls = "";
+        let statusBadge = "";
+
+        if (allDone) {
+          cardCls = "all-checked";
+          statusBadge = `<span class="status-pill ok">✓ 本關暫存全勾</span>`;
+        } else if (a.uniqueOpCount >= 2) {
+          if (a.hard.length > 0) {
+            cardCls = "multi-hard";
+            statusBadge = `<span class="status-pill hard">⛔ 硬衝突 (${a.hard.length}) · 需分批</span>`;
+          } else if (a.warn.length > 0) {
+            cardCls = "multi-warn";
+            statusBadge = `<span class="status-pill warn">⚠️ 可同解但留意 (${a.warn.length})</span>`;
+          } else {
+            cardCls = "multi-ok";
+            statusBadge = `<span class="status-pill ok">✅ 可一趟同解</span>`;
+          }
+        }
+
+        const countBadge = a.uniqueOpCount >= 2
+          ? `<span class="status-pill count-multi">${a.uniqueOpCount} 名幹員待解</span>`
+          : `<span class="status-pill count-single">${a.uniqueOpCount} 名待解${g.checkedCount ? ` · 已勾 ${g.checkedCount}` : ""}</span>`;
+
+        const apPill = m.apCost !== null && m.apCost !== undefined
+          ? `<span class="stage-meta-pill ap">理智 ${m.apCost}</span>`
+          : "";
+        const typePill = m.eventLabel
+          ? `<span class="stage-meta-pill">${esc(m.eventLabel)}</span>`
+          : (m.stageTypeLabel ? `<span class="stage-meta-pill">${esc(m.stageTypeLabel)}</span>` : "");
+        const envPill = m.hasNormalEnv
+          ? `<span class="stage-meta-pill">標準實戰環境</span>`
+          : "";
+
+        let conflictHtml = "";
+        if (!allDone && (a.hard.length || a.warn.length || a.info.length)) {
+          const bgCls = a.hard.length ? "hard-bg" : (a.warn.length ? "warn-bg" : "");
+          const lines = [
+            ...a.hard.map(t => `<div class="conflict-item"><span class="cf-tag hard">硬衝</span><span>${esc(t)}</span></div>`),
+            ...a.warn.map(t => `<div class="conflict-item"><span class="cf-tag warn">注意</span><span>${esc(t)}</span></div>`),
+            ...a.info.map(t => `<div class="conflict-item"><span class="cf-tag info">提示</span><span>${esc(t)}</span></div>`),
+          ].join("");
+          conflictHtml = `<div class="conflict-box ${bgCls}">${lines}</div>`;
+        }
+
+        const displayItems = hideChecked ? g.activeItems : [...g.items].sort((x, y) => {
+          const cx = isChecked(x.stageMission.id) ? 1 : 0;
+          const cy = isChecked(y.stageMission.id) ? 1 : 0;
+          return (cx - cy) || (y.star - x.star) || naturalCompare(x.opName, y.opName);
+        });
+
+        const rowsHtml = displayItems.map(item => {
+          const sm = item.stageMission;
+          const gm = item.genericMission;
+          const smChk = isChecked(sm.id);
+          const gmChk = gm ? isChecked(gm.id) : false;
+          const bothChk = smChk && gmChk;
+          const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
+          const favorTag = item.unlockFavorLv1 > 0
+            ? `<span class="c-tag warn">1 級信賴門檻 ${item.unlockFavorLv1}</span>`
+            : "";
+
+          const pairedHtml = gm ? `
+            <div class="paired-generic ${gmChk ? "is-checked" : ""}">
+              <input type="checkbox" ${gmChk ? "checked" : ""} onchange="toggleCheck('${esc(gm.id)}', this.checked)" />
+              <span class="paired-label">搭配累計</span>
+              <span class="paired-desc">${esc(gm.desc)}</span>
+            </div>` : "";
+
+          return `
+            <div class="mission-row ${smChk ? "is-checked" : ""}">
+              <div class="chk-wrap">
+                <input type="checkbox" ${smChk ? "checked" : ""} onchange="toggleCheck('${esc(sm.id)}', this.checked)" />
+              </div>
+              <div class="mission-body">
+                <div class="mission-head">
+                  <span class="${starCls}">${item.star}★</span>
+                  <span class="op-name">${esc(item.opName)}</span>
+                  <span class="mod-pill">${esc(item.equipCode || "MOD")} · ${esc(item.equipName)}</span>
+                  <span class="prof-pill">${esc(item.professionName)} · ${esc(item.positionName)}</span>
+                  <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
+                  ${bothChk ? `<span class="unlock-ready-pill">✅ 兩項已勾，可回遊戲解鎖</span>` : ""}
+                  ${favorTag}
+                </div>
+                <div class="mission-desc">${esc(sm.desc)}</div>
+                ${renderTags(sm.constraints.tags)}
+                ${pairedHtml}
+              </div>
+            </div>`;
+        }).join("");
+
+        return `
+          <div class="stage-card ${cardCls}">
+            <div class="stage-head">
+              <div class="stage-title-wrap">
+                <span class="stage-code">${esc(m.code)}</span>
+                ${m.name ? `<span class="stage-name">${esc(m.name)}</span>` : ""}
+                ${typePill}
+                ${apPill}
+                ${envPill}
+              </div>
+              <div class="stage-badges">
+                ${countBadge}
+                ${statusBadge}
+              </div>
+            </div>
+            ${conflictHtml}
+            <div class="mission-rows">${rowsHtml}</div>
+          </div>`;
+      }).join("")}</div>`;
+    }
+
+    function renderGenericView(filtered) {
+      const hideChecked = chkHideChecked.checked;
+      let list = filtered.filter(m => m.genericMission);
+      if (hideChecked) {
+        list = list.filter(m => !isChecked(m.genericMission.id));
+      }
+      list.sort((a, b) => {
+        const ca = isChecked(a.genericMission.id) ? 1 : 0;
+        const cb = isChecked(b.genericMission.id) ? 1 : 0;
+        const ra = a.readiness === "ready" ? 0 : (a.readiness === "under_level" ? 1 : 2);
+        const rb = b.readiness === "ready" ? 0 : (b.readiness === "under_level" ? 1 : 2);
+        const ba = a.genericMission.constraints.battleCount || 0;
+        const bb = b.genericMission.constraints.battleCount || 0;
+        return (ca - cb) || (ra - rb) || (bb - ba) || (b.star - a.star) || naturalCompare(a.opName, b.opName);
+      });
+
+      if (!list.length) {
+        contentContainer.innerHTML = `<div class="empty-msg">沒有符合目前篩選條件的通用累計任務。</div>`;
+        return;
+      }
+
+      contentContainer.innerHTML = `<div class="generic-grid">${list.map(item => {
+        const gm = item.genericMission;
+        const sm = item.stageMission;
+        const chk = isChecked(gm.id);
+        const bothChk = chk && sm && isChecked(sm.id);
+        const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
+        const stCode = sm ? ((payload.stageMeta || {})[sm.jumpStageId]?.code || sm.jumpStageId) : "";
+
+        return `
+          <div class="generic-card ${chk ? "is-checked" : ""}">
+            <div class="chk-wrap">
+              <input type="checkbox" ${chk ? "checked" : ""} onchange="toggleCheck('${esc(gm.id)}', this.checked)" />
+            </div>
+            <div class="mission-body">
+              <div class="mission-head">
+                <span class="${starCls}">${item.star}★</span>
+                <span class="op-name">${esc(item.opName)}</span>
+                <span class="mod-pill">${esc(item.equipCode || "MOD")}</span>
+                <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
+                ${stCode ? `<span class="stage-meta-pill">配對關：${esc(stCode)}</span>` : ""}
+                ${bothChk ? `<span class="unlock-ready-pill">✅ 可解鎖</span>` : ""}
+              </div>
+              <div class="mission-desc">${esc(gm.desc)}</div>
+              ${renderTags(gm.constraints.tags)}
+            </div>
+          </div>`;
+      }).join("")}</div>`;
+    }
+
+    function render() {
+      if (!payload) return;
+      const filtered = filterModules(payload.modules || []);
+      const stageGroups = buildStageGroups(filtered);
+      renderStats(filtered, stageGroups);
+      if (activeView === "stage") {
+        renderStageView(stageGroups);
+      } else {
+        renderGenericView(filtered);
+      }
+    }
+
+    loadMissions();
+  </script>
+</body>
+</html>
