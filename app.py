@@ -26,7 +26,7 @@ PROFESSION_CN = {
     "SPECIAL": "特种",
 }
 
-# 對應遊戲內 321x ~ 328x 職業晶片順序
+# 对应游戏内 321x ~ 328x 职业芯片顺序
 CHIP_PROFESSIONS = ["先锋", "近卫", "重装", "狙击", "术师", "医疗", "辅助", "特种"]
 
 FALLBACK_MAX_LEVEL = [
@@ -41,12 +41,12 @@ FALLBACK_MAX_LEVEL = [
 AMIYA_ALL_IDS = {"char_002_amiya", "char_1001_amiya2", "char_1037_amiya3"}
 ALT_AMIYA_IDS = {"char_1001_amiya2", "char_1037_amiya3"}
 
-# 綠、藍、黃、金四種作戰紀錄錄影帶對應經驗值
+# 绿、蓝、黄、金四种作战记录录像带对应经验值
 EXP_ITEM_VALUES = {
-    "2001": 200,   # 基礎作戰紀錄（綠）
-    "2002": 400,   # 初級作戰紀錄（藍）
-    "2003": 1000,  # 中級作戰紀錄（黃）
-    "2004": 2000,  # 高級作戰紀錄（金）
+    "2001": 200,   # 基础作战记录（绿）
+    "2002": 400,   # 初级作战记录（蓝）
+    "2003": 1000,  # 中级作战记录（黄）
+    "2004": 2000,  # 高级作战记录（金）
 }
 
 PRESET_MODES = ( "full_no_mod", "full_with_mod")
@@ -61,24 +61,24 @@ def load_json(path: str) -> dict:
 
 def read_cred_from_script() -> str:
     if not os.path.exists(FETCH_SCRIPT_PATH):
-        raise FileNotFoundError(f"找不到 {FETCH_SCRIPT_PATH}，請確認檔案在同一個資料夾內。")
+        raise FileNotFoundError(f"找不到 {FETCH_SCRIPT_PATH}，请确认文件在同一个文件夹内。")
     with open(FETCH_SCRIPT_PATH, "r", encoding="utf-8") as f:
         content = f.read()
     m = re.search(r'^CRED\s*=\s*["\'](.*?)["\']', content, flags=re.MULTILINE)
     if not m:
-        raise RuntimeError(f"在 {FETCH_SCRIPT_PATH} 裡找不到 CRED = \"...\" 設定行。")
+        raise RuntimeError(f"在 {FETCH_SCRIPT_PATH} 里找不到 CRED = \"...\" 设置行。")
     return m.group(1).strip()
 
 
 def write_cred_to_script(new_cred: str):
     if not os.path.exists(FETCH_SCRIPT_PATH):
-        raise FileNotFoundError(f"找不到 {FETCH_SCRIPT_PATH}，無法自動寫入。")
+        raise FileNotFoundError(f"找不到 {FETCH_SCRIPT_PATH}，无法自动写入。")
     with open(FETCH_SCRIPT_PATH, "r", encoding="utf-8") as f:
         content = f.read()
 
     pattern = r'^(CRED\s*=\s*)["\'].*?["\']'
     if not re.search(pattern, content, flags=re.MULTILINE):
-        raise RuntimeError(f"在 {FETCH_SCRIPT_PATH} 裡找不到 CRED = \"...\" 設定行。")
+        raise RuntimeError(f"在 {FETCH_SCRIPT_PATH} 里找不到 CRED = \"...\" 设置行。")
 
     safe_cred = new_cred.replace("\\", "\\\\").replace('"', '\\"')
     updated = re.sub(
@@ -112,17 +112,17 @@ def classify_item(item_table: dict, item_id: str) -> str:
     idata = item_table.get(item_id, {})
     icon_id = str(idata.get("iconId", ""))
 
-    # 1. 龍門幣 / 作戰紀錄 / 技巧概要 / 晶片助劑(膠水 32001) / 模組材料
+    # 1. 龙门币 / 作战记录 / 技巧概要 / 芯片助剂(胶水 32001) / 模组材料
     if item_id in ("4001", "2001", "2002", "2003", "2004", "3301", "3302", "3303", "32001"):
         return "base_resource"
     if item_id.startswith("mod_") or "mod_" in icon_id.lower():
         return "base_resource"
 
-    # 2. 各職業晶片（不含膠水 32001）
+    # 2. 各职业芯片（不含胶水 32001）
     if (item_id.startswith("32") and len(item_id) == 4) or icon_id.startswith("MTL_ASC_"):
         return "chip"
 
-    # 3. 一般養成素材（金紫 / 藍 / 綠白）
+    # 3. 一般养成素材（金紫 / 蓝 / 绿白）
     tier = get_item_tier(item_table, item_id)
     if tier >= 4:
         return "gold_purple"
@@ -132,7 +132,7 @@ def classify_item(item_table: dict, item_id: str) -> str:
 
 
 def init_data():
-    print("正在載入遊戲資料與帳號存檔...")
+    print("正在加载游戏数据与账号存档...")
     char_table = load_json("data/character_table.json")
     item_table = load_json("data/item_table.json")["items"]
     building_data = load_json("data/building_data.json")
@@ -144,7 +144,7 @@ def init_data():
         const_data = load_json(const_path)
         has_const = True
     else:
-        print("[提示] 未找到 data/gamedata_const.json，將暫時略過等級經驗與升級龍門幣計算。")
+        print("[提示] 未找到 data/gamedata_const.json，将暂时略过等级经验与升级龙门币计算。")
         const_data = {}
         has_const = False
 
@@ -171,7 +171,7 @@ def init_data():
             for cid_item, _ in costs:
                 used_item_ids.add(cid_item)
 
-    # 保底：確保 8 職業金雙晶片（3213~3283）皆有「2 紫晶片組 + 1 晶片助劑(32001)」拆解公式
+    # 保底：确保 8 职业金双芯片（3213~3283）皆有「2 紫芯片组 + 1 芯片助剂(32001)」拆解公式
     for i in range(1, 9):
         dual_id = f"32{i}3"
         if dual_id not in recipes:
@@ -288,7 +288,7 @@ def init_data():
             })
     blue_materials.sort(key=lambda x: (x["sortId"], x["id"]))
 
-    # 8 職業戰備晶片庫存（8 紫晶片組 + 8 小晶片，並附帶現有金雙晶片數量）
+    # 8 职业战备芯片库存（8 紫芯片组 + 8 小芯片，并附带现有金双芯片数量）
     chip_stock = []
     for idx, pname in enumerate(CHIP_PROFESSIONS, start=1):
         small_id = f"32{idx}1"
@@ -345,7 +345,7 @@ def init_data():
             uniequip_table, char_table, my_chars, op_map
         ),
     })
-    print(f"載入完成！共 {len(operators)} 名幹員、{len(blue_materials)} 種藍材料與 16 種戰備晶片就緒。")
+    print(f"加载完成！共 {len(operators)} 名干员、{len(blue_materials)} 种蓝材料与 16 种战备芯片就绪。")
 
 
 def calc_level_and_evolve_cost(op: dict, tar_evolve: int, tar_level: int):
@@ -521,7 +521,7 @@ def compute_materials(effective_map: dict) -> dict:
                 for cost in item_cost.get(str(lv), []):
                     total_need[cost["id"]] += int(cost["count"])
 
-    # 0. 金雙晶片（T5 晶片）處理：先扣除倉庫現有金雙晶片，剩餘缺口全數拆為「2 紫晶片組 + 1 晶片助劑(膠水)」並隱藏金晶片本身
+    # 0. 金双芯片（T5 芯片）处理：先扣除仓库现有金双芯片，剩余缺口全数拆为「2 紫芯片组 + 1 芯片助剂(胶水)」并隐藏金芯片本身
     chip_from_dual = defaultdict(int)
     dual_chip_ids = [
         iid for iid in list(total_need.keys())
@@ -546,7 +546,7 @@ def compute_materials(effective_map: dict) -> dict:
     exp_have = sum(my_items.get(iid, 0) * val for iid, val in EXP_ITEM_VALUES.items())
     exp_deficit = max(0, total_exp_need - exp_have)
 
-    # 1. 扣除倉庫現有量
+    # 1. 扣除仓库现有量
     surplus = my_items.copy()
     raw_deficit = {}
     for item_id, need_cnt in total_need.items():
@@ -558,7 +558,7 @@ def compute_materials(effective_map: dict) -> dict:
             surplus[item_id] = 0
             raw_deficit[item_id] = need_cnt - have
 
-    # 2. T5 -> T1 正向合成抵扣（養成素材與技巧概要）
+    # 2. T5 -> T1 正向合成抵扣（养成素材与技巧概要）
     crafted_map = defaultdict(int)
     final_deficit = {}
     for item_id in sorted(raw_deficit.keys(), key=lambda x: get_item_tier(item_table, x), reverse=True):
@@ -570,7 +570,7 @@ def compute_materials(effective_map: dict) -> dict:
         crafted_map[item_id] = crafted
         final_deficit[item_id] = lack
 
-    # 3. 金紫養成素材缺口一路遞推折算至藍材料（停在 T3，不拆成綠/白）
+    # 3. 金紫养成素材缺口一路递推折算至蓝材料（停在 T3，不拆成绿/白）
     bd_surplus = surplus.copy()
     breakdown_need = defaultdict(int)
 
@@ -722,8 +722,8 @@ def api_sync():
         else:
             cred = read_cred_from_script()
 
-        if not cred or "貼在這裡" in cred:
-            return jsonify({"ok": False, "error": "尚未設定有效的 cred，請先點「更新憑證 (cred)」貼上憑證。"}), 400
+        if not cred or "贴在这里" in cred or "貼在這裡" in cred:
+            return jsonify({"ok": False, "error": "尚未设置有效的 cred，请先点「更新凭证 (cred)」粘贴凭证。"}), 400
 
         token = fetch_skland.get_token(cred)
         uid = fetch_skland.get_arknights_uid(cred, token)

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>明日方舟材料計算機</title>
+  <title>明日方舟材料计算器</title>
   <style>
     :root {
       --bg: #12151c; --card: #1b202b; --subcard: #151922; --border: #2c3445;
@@ -11,11 +11,11 @@
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: "Microsoft JhengHei", sans-serif;
+      margin: 0; font-family: "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
       background: var(--bg); color: var(--text); padding: 18px 22px 48px;
     }
 
-    /* 頂部標題與同步按鈕列 */
+    /* 顶部标题与同步按钮栏 */
     .top-header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 14px;
@@ -44,7 +44,7 @@
       border-radius: 10px; padding: 16px; margin-bottom: 16px;
     }
 
-    /* 核心主角：當期活動 UP 三藍材料決策看板 */
+    /* 核心主角：当期活动 UP 三蓝材料决策看板 */
     .event-board {
       background: linear-gradient(145deg, #1a2130 0%, #171c28 100%);
       border: 1px solid #354764; border-radius: 12px;
@@ -120,7 +120,7 @@
     .bench-val-ok { color: var(--ok); font-weight: bold; }
 
     /* ==========================================
-       8 職業新幹員晶片戰備預警區（16 種晶片全庫存）
+       8 职业新干员芯片战备预警区（16 种芯片全库存）
        ========================================== */
     .chip-alert-box {
       background: #131823; border: 1px solid #2e3b52; border-radius: 10px;
@@ -152,7 +152,7 @@
     }
     .cat-pill img { width: 18px; height: 18px; object-fit: contain; }
 
-    /* 缺口紅色快捷預警標籤條 */
+    /* 缺口红色快捷预警标签条 */
     .warn-strip {
       display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
     }
@@ -164,7 +164,7 @@
     .warn-chip-pill img { width: 22px; height: 22px; object-fit: contain; }
     .warn-chip-pill strong { color: #fff; }
 
-    /* 16 晶片全庫存雙排網格（上排 8 紫、下排 8 小） */
+    /* 16 芯片全库存双排网格（上排 8 紫、下排 8 小） */
     .chip-stock-wrap {
       border-top: 1px solid #263144; padding-top: 10px; margin-top: 4px;
     }
@@ -207,7 +207,7 @@
     .chip-tile-stat.lack { color: #f87171; }
     .chip-tile-stat.ok { color: var(--ok); }
 
-    /* 三選一全域模式切換列 */
+    /* 三选一全局模式切换栏 */
     .mode-bar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
       padding-top: 12px; border-top: 1px solid #2b374d;
@@ -231,7 +231,7 @@
     .mode-btn-title { font-size: 13.5px; font-weight: bold; margin-bottom: 2px; }
     .mode-btn-desc { font-size: 11.5px; color: var(--muted); }
 
-    /* 手動幹員搜尋面板 */
+    /* 手动干员搜索面板 */
     .search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; position: relative; }
     .search-wrap { flex: 1; position: relative; max-width: 560px; }
     input[type="text"], textarea {
@@ -290,7 +290,7 @@
     }
     input[type="number"] { width: 50px; }
 
-    /* 下方材料總覽 */
+    /* 下方材料总览 */
     .mat-toolbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
@@ -362,7 +362,7 @@
     .empty-msg { font-size: 13px; color: var(--muted); padding: 8px 4px; }
     label { cursor: pointer; }
 
-    /* 更新 cred 彈窗 */
+    /* 更新 cred 弹窗 */
     .modal-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       z-index: 100; align-items: center; justify-content: center; padding: 16px;
@@ -396,175 +396,175 @@
   </style>
 </head>
 <body>
-  <!-- 頂部標題與一鍵同步 / 更新憑證 -->
+  <!-- 顶部标题与一键同步 / 更新凭证 -->
   <div class="top-header">
-    <h1>明日方舟材料計算機</h1>
+    <h1>明日方舟材料计算器</h1>
     <div class="header-actions">
       <span class="sync-status" id="syncStatus"></span>
-      <a href="/missions" class="btn btn-nav">🧩 模組任務聚合</a>
-      <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一鍵同步森空島倉庫</button>
-      <button class="btn btn-cred" onclick="openCredModal()">🔑 更新憑證 (cred)</button>
+      <a href="/missions" class="btn btn-nav">🧩 模组任务聚合</a>
+      <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一键同步森空岛仓库</button>
+      <button class="btn btn-cred" onclick="openCredModal()">🔑 更新凭证 (cred)</button>
     </div>
   </div>
 
-  <!-- 1. 最顯眼主角：當期活動 UP 三藍材料決策看板 + 16 晶片戰備預警 -->
+  <!-- 1. 最显眼主角：当期活动 UP 三蓝材料决策看板 + 16 芯片战备预警 -->
   <div class="event-board">
     <div class="event-header">
       <div class="event-title-wrap">
-        <div class="event-title">🎯 當期活動 UP 三藍材料・刷圖決策看板</div>
-        <div class="event-sub">已將金/紫材料需求全數遞推折算為藍材料，並先扣除你倉庫現有庫存與可合散料——直接看這三格決定刷不刷！</div>
+        <div class="event-title">🎯 当期活动 UP 三蓝材料・刷图决策看板</div>
+        <div class="event-sub">已将金/紫材料需求全数递推折算为蓝材料，并先扣除你仓库现有库存与可合散料——直接看这三格决定刷不刷！</div>
       </div>
       <div class="scope-box">
-        <span>計算範圍：</span>
+        <span>计算范围：</span>
         <select id="selScope">
-          <option value="all" selected>全圖鑑所有幹員</option>
-          <option value="owned">僅已擁有幹員</option>
+          <option value="all" selected>全图鉴所有干员</option>
+          <option value="owned">仅已拥有干员</option>
         </select>
       </div>
     </div>
 
-    <!-- 3 張 UP 材料大卡片 -->
+    <!-- 3 张 UP 材料大卡片 -->
     <div class="up-grid" id="upGrid"></div>
 
-    <!-- 新增：8 職業 16 種晶片戰備存量預警區 -->
+    <!-- 8 职业 16 种芯片战备存量预警区 -->
     <div class="chip-alert-box" id="chipAlertBox">
       <div class="chip-alert-head">
-        <div class="chip-alert-title" id="chipAlertTitle">載入晶片庫存中...</div>
+        <div class="chip-alert-title" id="chipAlertTitle">加载芯片库存中...</div>
         <div class="chip-alert-controls">
           <span class="cat-pill" id="catalystBadge"></span>
-          <label title="每名新 6★ 需 5 小晶片 + 4 金雙晶片(=8 紫晶片組)">
-            警戒線：單職
+          <label title="每名新 6★ 需 5 小芯片 + 4 金双芯片(=8 紫芯片组)">
+            警戒线：单职
             <select id="selChipOps">
               <option value="1">1 名 6★（5小/8紫）</option>
               <option value="2" selected>2 名 6★（10小/16紫）</option>
               <option value="3">3 名 6★（15小/24紫）</option>
             </select>
           </label>
-          <label title="把倉庫裡已經合好的金雙晶片按 1:2 計入紫晶片組安全存量">
+          <label title="把仓库里已经合好的金双芯片按 1:2 计入紫芯片组安全存量">
             <input type="checkbox" id="chkCountDual" checked />
-            <span>計入現有金雙晶片</span>
+            <span>计入现有金双芯片</span>
           </label>
-          <button class="btn btn-ghost btn-sm" id="btnToggleChipGrid" onclick="toggleChipGrid()">收合 16 晶片庫存</button>
+          <button class="btn btn-ghost btn-sm" id="btnToggleChipGrid" onclick="toggleChipGrid()">收起 16 芯片库存</button>
         </div>
       </div>
 
-      <!-- 缺口快捷紅燈條（只要有缺就永遠顯示在最顯眼處） -->
+      <!-- 缺口快捷红灯条（只要有缺就永远显示在最显眼处） -->
       <div class="warn-strip" id="chipWarnStrip" style="display:none;"></div>
 
-      <!-- 全部 16 種晶片即時庫存（上排 8 紫、下排 8 小） -->
+      <!-- 全部 16 种芯片实时库存（上排 8 紫、下排 8 小） -->
       <div class="chip-stock-wrap" id="chipStockWrap">
         <div class="chip-row-label">
-          <span>🟣 8 職業紫晶片組（精二主力 · 每名 6★ 需 8 紫 / 4 金）</span>
+          <span>🟣 8 职业紫芯片组（精二主力 · 每名 6★ 需 8 紫 / 4 金）</span>
           <span id="purpleTargetHint"></span>
         </div>
         <div class="chip-row-grid" id="purpleChipGrid"></div>
 
         <div class="chip-row-label">
-          <span>🔵 8 職業小晶片（精一主力 · 每名 6★ 需 5 小）</span>
+          <span>🔵 8 职业小芯片（精一主力 · 每名 6★ 需 5 小）</span>
           <span id="smallTargetHint"></span>
         </div>
         <div class="chip-row-grid" id="smallChipGrid"></div>
       </div>
     </div>
 
-    <!-- 三選一全域模式切換列 -->
+    <!-- 三选一全局模式切换栏 -->
     <div class="mode-bar">
-      <span class="mode-label">主檢視基準：</span>
+      <span class="mode-label">主视图基准：</span>
 
       <button class="mode-btn mode-gold" id="modeBtn_full_no_mod" onclick="setMode('full_no_mod')">
-        <div class="mode-btn-title">👑 全幹員滿練（無模組）</div>
-        <div class="mode-btn-desc">全員滿級、技能 7、全專三，不含模組</div>
+        <div class="mode-btn-title">👑 全干员满练（无模组）</div>
+        <div class="mode-btn-desc">全员满级、技能 7、全专三，不含模组</div>
       </button>
 
       <button class="mode-btn mode-purple" id="modeBtn_full_with_mod" onclick="setMode('full_with_mod')">
-        <div class="mode-btn-title">💎 全幹員滿練（含全模組）</div>
-        <div class="mode-btn-desc">全員滿級、全專三 + 全模組 3 級終極畢業</div>
+        <div class="mode-btn-title">💎 全干员满练（含全模组）</div>
+        <div class="mode-btn-desc">全员满级、全专三 + 全模组 3 级终极毕业</div>
       </button>
 
       <button class="mode-btn" id="modeBtn_manual" onclick="setMode('manual')">
-        <div class="mode-btn-title">✏️ 手動自訂清單 <span id="manualCountBadge" class="tag"></span></div>
-        <div class="mode-btn-desc">只算下方自己搜尋勾選的個別幹員</div>
+        <div class="mode-btn-title">✏️ 手动自定义清单 <span id="manualCountBadge" class="tag"></span></div>
+        <div class="mode-btn-desc">只算下方自己搜索勾选的个别干员</div>
       </button>
     </div>
   </div>
 
-  <!-- 2. 手動幹員搜尋與目標面板 -->
+  <!-- 2. 手动干员搜索与目标面板 -->
   <div class="panel" id="opPanel" style="display:none;">
     <div class="search-bar">
       <div class="search-wrap">
-        <input type="text" id="searchInput" placeholder="點擊直接瀏覽最新實裝幹員，或輸入簡體名（如：阿米娅）..." autocomplete="off" />
+        <input type="text" id="searchInput" placeholder="点击直接浏览最新实装干员，或输入干员名（如：阿米娅）..." autocomplete="off" />
         <div class="dropdown" id="dropdown"></div>
       </div>
-      <label class="filter-pill" title="只列出還沒抽到的幹員，方便挑新卡">
+      <label class="filter-pill" title="只列出还没抽到的干员，方便挑新卡">
         <input type="checkbox" id="chkOnlyUnowned" />
-        <span>只看未擁有</span>
+        <span>只看未拥有</span>
       </label>
     </div>
     <div class="op-grid" id="targetList"></div>
   </div>
 
-  <!-- 3. 下方：五大區塊橫向大圖示材料總覽 -->
+  <!-- 3. 下方：五大区块横向大图标材料总览 -->
   <div class="panel">
     <div class="mat-toolbar">
       <div>
-        <span class="mat-toolbar-title">全材料缺口總覽</span>
+        <span class="mat-toolbar-title">全材料缺口总览</span>
         <span class="mat-toolbar-sub" id="activeModeLabel"></span>
       </div>
       <div class="mat-toolbar-opts">
-        <label title="把金材料、紫材料的缺口依照加工站配方往下拆解成藍材料，方便刷圖規劃">
+        <label title="把金材料、紫材料的缺口依照加工站配方往下拆解成蓝材料，方便刷图规划">
           <input type="checkbox" id="chkBreakdownBlue" checked />
-          <strong>金紫缺口折算至藍材料（停在 T3）</strong>
+          <strong>金紫缺口折算至蓝材料（停在 T3）</strong>
         </label>
         <label style="color:var(--muted);">
           <input type="checkbox" id="onlyDeficit" checked />
-          <span>只顯示有缺口的</span>
+          <span>只显示有缺口的</span>
         </label>
       </div>
     </div>
 
     <div id="sectionsContainer">
-      <div class="empty-msg">載入計算中...</div>
+      <div class="empty-msg">加载计算中...</div>
     </div>
   </div>
 
-  <!-- 更新 cred 彈窗 -->
+  <!-- 更新 cred 弹窗 -->
   <div class="modal-backdrop" id="credModal" onclick="if(event.target===this) closeCredModal()">
     <div class="modal-box">
       <div class="modal-header">
-        <span class="modal-title">🔑 更新森空島憑證（自動改寫 fetch_skland.py）</span>
+        <span class="modal-title">🔑 更新森空岛凭证（自动改写 fetch_skland.py）</span>
         <button class="modal-close" onclick="closeCredModal()">&times;</button>
       </div>
 
       <div class="step-box">
-        <div><strong>步驟 1：</strong>打開並登入 <a href="https://www.skland.com/" target="_blank">森空島官網 ↗</a>，按鍵盤 <code>F12</code> 切到「主控台 (Console)」。</div>
-        <div><strong>步驟 2：</strong>複製下面這行指令貼進 Console 按 Enter（若瀏覽器擋貼上，先手動輸入 <code>allow pasting</code> 按 Enter）：</div>
+        <div><strong>步骤 1：</strong>打开并登录 <a href="https://www.skland.com/" target="_blank">森空岛官网 ↗</a>，按键盘 <code>F12</code> 切到「控制台 (Console)」。</div>
+        <div><strong>步骤 2：</strong>复制下面这行指令贴进 Console 按 Enter（若浏览器拦截粘贴，先手动输入 <code>allow pasting</code> 按 Enter）：</div>
         <div class="code-copy-row">
           <div class="code-snippet" id="f12Code">localStorage.getItem('SK_OAUTH_CRED_KEY')</div>
-          <button class="btn btn-sync" id="btnCopyF12" onclick="copyF12Code()">複製指令</button>
+          <button class="btn btn-sync" id="btnCopyF12" onclick="copyF12Code()">复制指令</button>
         </div>
       </div>
 
       <div>
         <div style="font-size:13px;margin-bottom:6px;">
-          <strong>步驟 3：</strong>把 Console 印出來的那串憑證貼在下方（直接貼上即可，系統會自動清掉頭尾雙引號）：
+          <strong>步骤 3：</strong>把 Console 打印出来的那串凭证贴在下方（直接粘贴即可，系统会自动清掉头尾双引号）：
         </div>
-        <input type="text" id="credInput" placeholder="在此貼上新的 SK_OAUTH_CRED_KEY..." autocomplete="off" />
+        <input type="text" id="credInput" placeholder="在此粘贴新的 SK_OAUTH_CRED_KEY..." autocomplete="off" />
       </div>
 
       <div class="modal-msg" id="modalMsg"></div>
 
       <div class="modal-footer">
         <button class="btn btn-ghost" onclick="closeCredModal()">取消</button>
-        <button class="btn btn-primary" id="btnSaveCred" onclick="saveCredAndSync()">確定寫入並立即同步</button>
+        <button class="btn btn-primary" id="btnSaveCred" onclick="saveCredAndSync()">确定写入并立即同步</button>
       </div>
     </div>
   </div>
 
   <script>
     const MODE_META = {
-      full_no_mod: { label: "👑 全幹員滿練（無模組）", short: "全滿練(無模)" },
-      full_with_mod: { label: "💎 全幹員滿練（含全模組）", short: "全滿練(全模)" },
-      manual: { label: "✏️ 手動自訂清單", short: "手動清單" },
+      full_no_mod: { label: "👑 全干员满练（无模组）", short: "全满练(无模)" },
+      full_with_mod: { label: "💎 全干员满练（含全模组）", short: "全满练(全模)" },
+      manual: { label: "✏️ 手动自定义清单", short: "手动清单" },
     };
 
     const BASE_RESOURCE_ORDER = {
@@ -612,7 +612,7 @@
     const modalMsg = document.getElementById("modalMsg");
     const btnSaveCred = document.getElementById("btnSaveCred");
 
-    const fmt = (n) => Number(n || 0).toLocaleString("zh-TW");
+    const fmt = (n) => Number(n || 0).toLocaleString("zh-CN");
 
     const savedScope = localStorage.getItem("arknights_scope_v1");
     if (savedScope === "all" || savedScope === "owned") selScope.value = savedScope;
@@ -661,7 +661,7 @@
     }
 
     /* ==========================================
-       8 職業 16 種晶片戰備存量預警
+       8 职业 16 种芯片战备存量预警
        ========================================== */
     function toggleChipGrid() {
       chipGridExpanded = !chipGridExpanded;
@@ -671,7 +671,7 @@
 
     function syncChipGridVisibility() {
       chipStockWrap.style.display = chipGridExpanded ? "block" : "none";
-      btnToggleChipGrid.textContent = chipGridExpanded ? "收合 16 晶片庫存" : "展開 16 晶片庫存";
+      btnToggleChipGrid.textContent = chipGridExpanded ? "收起 16 芯片库存" : "展开 16 芯片库存";
     }
 
     selChipOps.addEventListener("change", () => {
@@ -694,17 +694,17 @@
       const catBadge = document.getElementById("catalystBadge");
 
       const opsCnt = Number(selChipOps.value) || 2;
-      const smallTarget = opsCnt * 5;   // 每名 6★ 5 小晶片
-      const purpleTarget = opsCnt * 8;  // 每名 6★ 4 金雙晶片 = 8 紫晶片組
+      const smallTarget = opsCnt * 5;   // 每名 6★ 5 小芯片
+      const purpleTarget = opsCnt * 8;  // 每名 6★ 4 金双芯片 = 8 紫芯片组
       const countDual = chkCountDual.checked;
 
-      document.getElementById("purpleTargetHint").textContent = `安全線：至少 ${purpleTarget} 個`;
-      document.getElementById("smallTargetHint").textContent = `安全線：至少 ${smallTarget} 個`;
+      document.getElementById("purpleTargetHint").textContent = `安全线：至少 ${purpleTarget} 个`;
+      document.getElementById("smallTargetHint").textContent = `安全线：至少 ${smallTarget} 个`;
 
       if (catalystStock) {
         const catNeed = opsCnt * 4;
         const catWarn = catalystStock.have < catNeed;
-        catBadge.innerHTML = `${getIconImg(catalystStock.iconId, catalystStock.name)} 膠水現有：<strong style="color:${catWarn ? "var(--danger)" : "var(--ok)"}">${fmt(catalystStock.have)}</strong>`;
+        catBadge.innerHTML = `${getIconImg(catalystStock.iconId, catalystStock.name)} 胶水现有：<strong style="color:${catWarn ? "var(--danger)" : "var(--ok)"}">${fmt(catalystStock.have)}</strong>`;
       }
 
       const warnings = [];
@@ -719,14 +719,14 @@
         }
         const haveDesc = p.dualHave > 0
           ? (countDual ? `${p.have}紫 + ${p.dualHave}金 (= ${effective})` : `${p.have}紫 (另${p.dualHave}金)`)
-          : `現有 ${p.have}`;
+          : `现有 ${p.have}`;
         return `
-          <div class="chip-tile ${isWarn ? "tile-warn" : "tile-ok"}" title="${p.name}：${p.have} 個｜${p.dualName}：${p.dualHave} 個｜安全線：${purpleTarget} 紫">
+          <div class="chip-tile ${isWarn ? "tile-warn" : "tile-ok"}" title="${p.name}：${p.have} 个｜${p.dualName}：${p.dualHave} 个｜安全线：${purpleTarget} 紫">
             <div class="chip-tile-icon t4">${getIconImg(p.iconId, p.name)}</div>
             <div class="chip-tile-info">
-              <div class="chip-tile-name">${row.prof}晶片組</div>
+              <div class="chip-tile-name">${row.prof}芯片组</div>
               <div class="chip-tile-have">${haveDesc}</div>
-              <div class="chip-tile-stat ${isWarn ? "lack" : "ok"}">${isWarn ? `缺 ${lack} 紫` : `✓ 足夠`}</div>
+              <div class="chip-tile-stat ${isWarn ? "lack" : "ok"}">${isWarn ? `缺 ${lack} 紫` : `✓ 足够`}</div>
             </div>
           </div>`;
       }).join("");
@@ -739,12 +739,12 @@
           warnings.push({ name: s.name, iconId: s.iconId, have: s.have, target: smallTarget, lack, unit: "小" });
         }
         return `
-          <div class="chip-tile ${isWarn ? "tile-warn" : "tile-ok"}" title="${s.name}：現有 ${s.have} 個｜安全線：${smallTarget} 個">
+          <div class="chip-tile ${isWarn ? "tile-warn" : "tile-ok"}" title="${s.name}：现有 ${s.have} 个｜安全线：${smallTarget} 个">
             <div class="chip-tile-icon t3">${getIconImg(s.iconId, s.name)}</div>
             <div class="chip-tile-info">
-              <div class="chip-tile-name">${row.prof}晶片</div>
-              <div class="chip-tile-have">現有 ${s.have}</div>
-              <div class="chip-tile-stat ${isWarn ? "lack" : "ok"}">${isWarn ? `缺 ${lack} 小` : `✓ 足夠`}</div>
+              <div class="chip-tile-name">${row.prof}芯片</div>
+              <div class="chip-tile-have">现有 ${s.have}</div>
+              <div class="chip-tile-stat ${isWarn ? "lack" : "ok"}">${isWarn ? `缺 ${lack} 小` : `✓ 足够`}</div>
             </div>
           </div>`;
       }).join("");
@@ -753,7 +753,7 @@
         box.classList.add("has-warn");
         box.classList.remove("all-safe");
         titleEl.className = "chip-alert-title warn";
-        titleEl.textContent = `⚠️ 新幹員晶片存量預警：共 ${warnings.length} 種晶片低於「單職 ${opsCnt} 名 6★」安全線，記得趁開放去補！`;
+        titleEl.textContent = `⚠️ 新干员芯片存量预警：共 ${warnings.length} 种芯片低于「单职 ${opsCnt} 名 6★」安全线，记得趁开放去补！`;
         warnStrip.style.display = "flex";
         warnStrip.innerHTML = warnings.map(w => `
           <span class="warn-chip-pill">
@@ -766,7 +766,7 @@
         box.classList.remove("has-warn");
         box.classList.add("all-safe");
         titleEl.className = "chip-alert-title safe";
-        titleEl.textContent = `✅ 16 種職業晶片存量全數達標（皆滿足單職連出 ${opsCnt} 名新 6★ 秒精二需求）`;
+        titleEl.textContent = `✅ 16 种职业芯片存量全数达标（皆满足单职连出 ${opsCnt} 名新 6★ 秒精二需求）`;
         warnStrip.style.display = "none";
         warnStrip.innerHTML = "";
       }
@@ -826,13 +826,13 @@
 
     function renderUpBoard() {
       if (!upSlots.length || !blueMaterials.length) {
-        upGrid.innerHTML = `<div class="empty-msg">尚未載入藍材料清單。</div>`;
+        upGrid.innerHTML = `<div class="empty-msg">尚未加载蓝材料清单。</div>`;
         return;
       }
 
       const benchDefs = [
-        { key: "full_no_mod", label: "👑 全滿練（無模組）" },
-        { key: "full_with_mod", label: "💎 全滿練（含全模組）" },
+        { key: "full_no_mod", label: "👑 全满练（无模组）" },
+        { key: "full_with_mod", label: "💎 全满练（含全模组）" },
       ];
 
       upGrid.innerHTML = upSlots.map((itemId, idx) => {
@@ -844,25 +844,25 @@
         const needFarm = lack > 0;
 
         const optionsHtml = blueMaterials.map(b =>
-          `<option value="${b.id}" ${b.id === itemId ? "selected" : ""}>${b.name}（現有 ${b.have}）</option>`
+          `<option value="${b.id}" ${b.id === itemId ? "selected" : ""}>${b.name}（现有 ${b.have}）</option>`
         ).join("");
 
         const verdictHtml = needFarm
-          ? `<div class="up-verdict farm">🔥 還缺 ${fmt(lack)} 個</div>`
-          : `<div class="up-verdict skip">✅ 已足夠（可跳過）</div>`;
+          ? `<div class="up-verdict farm">🔥 还缺 ${fmt(lack)} 个</div>`
+          : `<div class="up-verdict skip">✅ 已足够（可跳过）</div>`;
 
         const detailText = needFarm
-          ? `倉庫現有 ${fmt(curStat.have)}｜直缺 ${fmt(curStat.deficit)} + 金紫拆解 ${fmt(curStat.breakdownDeficit)}`
-          : `倉庫現有 ${fmt(curStat.have)}｜依「${MODE_META[activeMode].short}」基準已完全達標`;
+          ? `仓库现有 ${fmt(curStat.have)}｜直缺 ${fmt(curStat.deficit)} + 金紫拆解 ${fmt(curStat.breakdownDeficit)}`
+          : `仓库现有 ${fmt(curStat.have)}｜依「${MODE_META[activeMode].short}」基准已完全达标`;
 
         const rowsHtml = benchDefs.map(bd => {
           const st = getBenchStat(bd.key, itemId);
           const isAct = activeMode === bd.key;
           const valHtml = st.totalDeficit > 0
             ? `<span class="bench-val-lack">缺 ${fmt(st.totalDeficit)}</span>`
-            : `<span class="bench-val-ok">已夠 ✓</span>`;
+            : `<span class="bench-val-ok">已够 ✓</span>`;
           return `
-            <div class="bench-row ${isAct ? "active-bench" : ""}" onclick="setMode('${bd.key}')" title="點擊切換整頁以此基準檢視">
+            <div class="bench-row ${isAct ? "active-bench" : ""}" onclick="setMode('${bd.key}')" title="点击切换整页以此基准查看">
               <span>${bd.label}</span>
               ${valHtml}
             </div>`;
@@ -871,7 +871,7 @@
         return `
           <div class="up-card ${needFarm ? "need-farm" : "done-farm"}">
             <div class="up-card-top">
-              <span class="up-slot-tag">UP 關卡 ${idx + 1}</span>
+              <span class="up-slot-tag">UP 关卡 ${idx + 1}</span>
               <select class="up-select" onchange="onChangeUpSlot(${idx}, this.value)">
                 ${optionsHtml}
               </select>
@@ -895,11 +895,11 @@
       }).join("");
     }
 
-    /* 同步森空島 & 更新 cred */
+    /* 同步森空岛 & 更新 cred */
     async function quickSync() {
       btnQuickSync.disabled = true;
       syncStatus.style.color = "var(--accent)";
-      syncStatus.textContent = "正在從森空島拉取最新倉庫...";
+      syncStatus.textContent = "正在从森空岛拉取最新仓库...";
       try {
         const res = await fetch("/api/sync", {
           method: "POST",
@@ -909,16 +909,16 @@
         const data = await res.json();
         if (!res.ok || !data.ok) {
           syncStatus.style.color = "var(--danger)";
-          syncStatus.textContent = `同步失敗：${data.error || "請檢查 cred 是否過期"}`;
+          syncStatus.textContent = `同步失败：${data.error || "请检查 cred 是否过期"}`;
           return;
         }
         await loadOperatorsAndRefresh();
-        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
         syncStatus.style.color = "var(--ok)";
-        syncStatus.textContent = `✅ ${now} 同步完成（${data.charsCount} 幹員 / ${data.itemsCount} 種材料）`;
+        syncStatus.textContent = `✅ ${now} 同步完成（${data.charsCount} 干员 / ${data.itemsCount} 种材料）`;
       } catch (err) {
         syncStatus.style.color = "var(--danger)";
-        syncStatus.textContent = `同步連線失敗：${err.message}`;
+        syncStatus.textContent = `同步连接失败：${err.message}`;
       } finally {
         btnQuickSync.disabled = false;
       }
@@ -940,8 +940,8 @@
       const btn = document.getElementById("btnCopyF12");
       try {
         await navigator.clipboard.writeText(text);
-        btn.textContent = "已複製 ✓";
-        setTimeout(() => { btn.textContent = "複製指令"; }, 1800);
+        btn.textContent = "已复制 ✓";
+        setTimeout(() => { btn.textContent = "复制指令"; }, 1800);
       } catch {
         const ta = document.createElement("textarea");
         ta.value = text;
@@ -949,8 +949,8 @@
         ta.select();
         document.execCommand("copy");
         document.body.removeChild(ta);
-        btn.textContent = "已複製 ✓";
-        setTimeout(() => { btn.textContent = "複製指令"; }, 1800);
+        btn.textContent = "已复制 ✓";
+        setTimeout(() => { btn.textContent = "复制指令"; }, 1800);
       }
     }
 
@@ -958,12 +958,12 @@
       const credVal = credInput.value.trim();
       if (!credVal) {
         modalMsg.style.color = "var(--danger)";
-        modalMsg.textContent = "請先貼上你的 SK_OAUTH_CRED_KEY！";
+        modalMsg.textContent = "请先粘贴你的 SK_OAUTH_CRED_KEY！";
         return;
       }
       btnSaveCred.disabled = true;
       modalMsg.style.color = "var(--accent)";
-      modalMsg.textContent = "正在改寫 fetch_skland.py 並向森空島同步最新資料...";
+      modalMsg.textContent = "正在改写 fetch_skland.py 并向森空岛同步最新数据...";
       try {
         const res = await fetch("/api/sync", {
           method: "POST",
@@ -973,23 +973,23 @@
         const data = await res.json();
         if (!res.ok || !data.ok) {
           modalMsg.style.color = "var(--danger)";
-          modalMsg.textContent = `失敗：${data.error || "憑證可能無效或已過期"}`;
+          modalMsg.textContent = `失败：${data.error || "凭证可能无效或已过期"}`;
           return;
         }
         await loadOperatorsAndRefresh();
-        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
         syncStatus.style.color = "var(--ok)";
-        syncStatus.textContent = `✅ ${now} 已更新 cred 並同步完成（${data.charsCount} 幹員 / ${data.itemsCount} 種材料）`;
+        syncStatus.textContent = `✅ ${now} 已更新 cred 并同步完成（${data.charsCount} 干员 / ${data.itemsCount} 种材料）`;
         closeCredModal();
       } catch (err) {
         modalMsg.style.color = "var(--danger)";
-        modalMsg.textContent = `連線錯誤：${err.message}`;
+        modalMsg.textContent = `连接错误：${err.message}`;
       } finally {
         btnSaveCred.disabled = false;
       }
     }
 
-    /* 手動幹員搜尋與目標管理 */
+    /* 手动干员搜索与目标管理 */
     function renderDropdown() {
       const q = searchInput.value.trim();
       const unownedOnly = chkOnlyUnowned.checked;
@@ -1000,16 +1000,16 @@
       }).slice(0, 40);
 
       const headerText = q
-        ? `搜尋結果（前 ${matches.length} 筆，依最新實裝排序）`
-        : `最新實裝幹員列表（前 ${matches.length} 筆${unownedOnly ? " · 僅未擁有" : ""}）`;
+        ? `搜索结果（前 ${matches.length} 条，按最新实装排序）`
+        : `最新实装干员列表（前 ${matches.length} 条${unownedOnly ? " · 仅未拥有" : ""}）`;
 
       dropdown.innerHTML = `<div class="dropdown-header">${headerText}</div>` + (
         matches.length
           ? matches.map(op => {
               const starCls = op.star >= 6 ? "star-6" : op.star === 5 ? "star-5" : op.star === 4 ? "star-4" : "tag";
               const statusBadge = op.owned
-                ? `<span class="badge-owned">已擁有 · 精${op.curEvolve} Lv.${op.curLevel}</span>`
-                : `<span class="badge-unowned">未擁有</span>`;
+                ? `<span class="badge-owned">已拥有 · 精${op.curEvolve} Lv.${op.curLevel}</span>`
+                : `<span class="badge-unowned">未拥有</span>`;
               const addedHint = targets.some(t => t.id === op.id) ? ` <span class="tag">[已加入]</span>` : "";
               return `
                 <div class="dropdown-item" onclick="addTarget('${op.id}')">
@@ -1017,7 +1017,7 @@
                   ${statusBadge}
                 </div>`;
             }).join("")
-          : `<div class="dropdown-item" style="color:var(--muted);cursor:default;">找不到符合條件的幹員</div>`
+          : `<div class="dropdown-item" style="color:var(--muted);cursor:default;">找不到符合条件的干员</div>`
       );
       dropdown.style.display = "block";
     }
@@ -1107,7 +1107,7 @@
 
     function renderTargets() {
       if (!targets.length) {
-        targetList.innerHTML = `<div style="color:var(--muted);font-size:13px;">尚未手動加入任何幹員。從上方搜尋列點選即可加入。</div>`;
+        targetList.innerHTML = `<div style="color:var(--muted);font-size:13px;">尚未手动加入任何干员。从上方搜索栏点选即可加入。</div>`;
         return;
       }
       targetList.innerHTML = targets.map(t => {
@@ -1121,7 +1121,7 @@
 
         let baseControls = "";
         if (op.isAltAmiya) {
-          baseControls = `<div class="ctrl-group"><span class="tag">等級 / 精英 / 1~7技與術師阿米婭共用，僅算專精與模組</span></div>`;
+          baseControls = `<div class="ctrl-group"><span class="tag">等级 / 精英 / 1~7技与术师阿米娅共用，仅算专精与模组</span></div>`;
         } else {
           baseControls = `
             <div class="ctrl-group">
@@ -1175,7 +1175,7 @@
         return `
           <div class="op-card">
             <div class="op-header">
-              <span class="op-name">${op.name} <span class="tag">${op.owned ? `(現 精${op.curEvolve} Lv.${op.curLevel})` : "(未擁有)"}</span></span>
+              <span class="op-name">${op.name} <span class="tag">${op.owned ? `(现 精${op.curEvolve} Lv.${op.curLevel})` : "(未拥有)"}</span></span>
               <button class="btn-del" onclick="removeTarget('${op.id}')">移除</button>
             </div>
             <div class="controls">
@@ -1187,7 +1187,7 @@
       }).join("");
     }
 
-    /* 核心計算呼叫與五大區塊渲染 */
+    /* 核心计算调用与五大区块渲染 */
     async function calculate() {
       const res = await fetch("/api/calculate", {
         method: "POST",
@@ -1204,11 +1204,11 @@
       lastBenchmarks = data.benchmarks || { full_no_mod: {}, full_with_mod: {} };
 
       const opCnt = lastSummary ? lastSummary.activeOpCount : 0;
-      const scopeText = selScope.value === "owned" ? "僅已擁有" : "全圖鑑";
+      const scopeText = selScope.value === "owned" ? "仅已拥有" : "全图鉴";
       document.getElementById("activeModeLabel").textContent =
         activeMode === "manual"
-          ? `目前顯示：${MODE_META.manual.label}（共 ${opCnt} 人）`
-          : `目前顯示：${MODE_META[activeMode].label}｜${scopeText} ${opCnt} 人`;
+          ? `当前显示：${MODE_META.manual.label}（共 ${opCnt} 人）`
+          : `当前显示：${MODE_META[activeMode].label}｜${scopeText} ${opCnt} 人`;
 
       renderUpBoard();
       renderSections();
@@ -1224,33 +1224,33 @@
 
       const mainLabel = showDeficit > 0
         ? `<div class="item-main-num num-deficit">${lackVerb} ${fmt(showDeficit)}</div>`
-        : `<div class="item-main-num num-ok">已足夠</div>`;
+        : `<div class="item-main-num num-ok">已足够</div>`;
 
       const craftHtml = item.crafted > 0 ? `<div class="num-craft">可合 ${fmt(item.crafted)}</div>` : "";
 
       let bdHtml = "";
       if (isBlue && useBreakdown && item.breakdownDeficit > 0) {
-        bdHtml = `<div class="bd-pill" title="來自金/紫材料缺口向下拆解">直缺 ${fmt(item.deficit)} · 拆解 +${fmt(item.breakdownDeficit)}</div>`;
+        bdHtml = `<div class="bd-pill" title="来自金/紫材料缺口向下拆解">直缺 ${fmt(item.deficit)} · 拆解 +${fmt(item.breakdownDeficit)}</div>`;
       } else if (isChip && item.chipBreakdownNeed > 0) {
         const directChipNeed = Math.max(0, item.need - item.chipBreakdownNeed);
         bdHtml = directChipNeed > 0
-          ? `<div class="bd-pill pill-purple" title="包含 4★ 直接精二消耗與 5★/6★ 金雙晶片 1:2 拆解">4★直需 ${fmt(directChipNeed)} · 金拆 +${fmt(item.chipBreakdownNeed)}</div>`
-          : `<div class="bd-pill pill-purple" title="來自 5★/6★ 金雙晶片缺口 1:2 拆解">金晶片拆解 +${fmt(item.chipBreakdownNeed)}</div>`;
+          ? `<div class="bd-pill pill-purple" title="包含 4★ 直接精二消耗与 5★/6★ 金双芯片 1:2 拆解">4★直需 ${fmt(directChipNeed)} · 金拆 +${fmt(item.chipBreakdownNeed)}</div>`
+          : `<div class="bd-pill pill-purple" title="来自 5★/6★ 金双芯片缺口 1:2 拆解">金芯片拆解 +${fmt(item.chipBreakdownNeed)}</div>`;
       } else if (isCatalyst && item.chipBreakdownNeed > 0) {
-        bdHtml = `<div class="bd-pill pill-purple" title="合成全部缺口金雙晶片所需的晶片助劑（膠水）">金晶片合成用</div>`;
+        bdHtml = `<div class="bd-pill pill-purple" title="合成全部缺口金双芯片所需的芯片助剂（胶水）">金芯片合成用</div>`;
       }
 
-      const displayName = isCatalyst ? `${item.name} (膠水)` : item.name;
+      const displayName = isCatalyst ? `${item.name} (胶水)` : item.name;
 
       return `
-        <div class="item-card ${isUp ? "is-up-highlight" : ""}" title="${displayName}｜總需 ${fmt(item.need)} / 現有 ${fmt(item.have)}">
+        <div class="item-card ${isUp ? "is-up-highlight" : ""}" title="${displayName}｜总需 ${fmt(item.need)} / 现有 ${fmt(item.have)}">
           ${isUp ? `<span class="up-corner-badge">UP</span>` : ""}
           <div class="icon-wrap tier-${item.tier}">
             ${getIconImg(item.iconId, item.name)}
           </div>
           <div class="item-name">${displayName}</div>
           ${mainLabel}
-          <div class="item-sub">現有 ${fmt(item.have)} / 需 ${fmt(item.need)}</div>
+          <div class="item-sub">现有 ${fmt(item.have)} / 需 ${fmt(item.need)}</div>
           ${craftHtml}
           ${bdHtml}
         </div>`;
@@ -1266,11 +1266,11 @@
         cards.push(`
           <div class="item-card wide-card">
             <div class="icon-wrap tier-4">${getIconImg(lmd.iconId, "龙门币")}</div>
-            <div class="item-name">龍門幣</div>
+            <div class="item-name">龙门币</div>
             <div class="item-main-num ${lmd.deficit > 0 ? "num-deficit" : "num-ok"}">
-              ${lmd.deficit > 0 ? `缺 ${fmt(lmd.deficit)}` : "已足夠"}
+              ${lmd.deficit > 0 ? `缺 ${fmt(lmd.deficit)}` : "已足够"}
             </div>
-            <div class="item-sub">總需 ${fmt(lmd.need)} / 現有 ${fmt(lmd.have)}</div>
+            <div class="item-sub">总需 ${fmt(lmd.need)} / 现有 ${fmt(lmd.have)}</div>
           </div>`);
       }
 
@@ -1279,23 +1279,23 @@
         cards.push(`
           <div class="item-card wide-card">
             <div class="icon-wrap tier-5">${getIconImg(exp.iconId, "高级作战记录")}</div>
-            <div class="item-name">高級作戰紀錄（金錄影帶）</div>
-            <div class="item-main-num tag">未載入常數表</div>
-            <div class="item-sub">請放入 data/gamedata_const.json</div>
+            <div class="item-name">高级作战记录（金录像带）</div>
+            <div class="item-main-num tag">未加载常数表</div>
+            <div class="item-sub">请放入 data/gamedata_const.json</div>
           </div>`);
       } else if (!hideOk || exp.deficit > 0) {
         const goldTapes = Math.ceil(exp.deficit / 2000);
         const t = exp.tapes || {};
         cards.push(`
-          <div class="item-card wide-card" title="倉庫錄影帶：金 ${t.gold || 0} / 黃 ${t.yellow || 0} / 藍 ${t.blue || 0} / 綠 ${t.green || 0}">
+          <div class="item-card wide-card" title="仓库录像带：金 ${t.gold || 0} / 黄 ${t.yellow || 0} / 蓝 ${t.blue || 0} / 绿 ${t.green || 0}">
             <div class="icon-wrap tier-5">${getIconImg(exp.iconId, "高级作战记录")}</div>
-            <div class="item-name">高級作戰紀錄（金錄影帶）</div>
+            <div class="item-name">高级作战记录（金录像带）</div>
             <div class="item-main-num ${exp.deficit > 0 ? "num-deficit" : "num-ok"}">
-              ${exp.deficit > 0 ? `缺 ${fmt(goldTapes)} 張` : "已足夠"}
+              ${exp.deficit > 0 ? `缺 ${fmt(goldTapes)} 张` : "已足够"}
             </div>
             <div class="item-sub">
-              經驗缺 ${fmt(exp.deficit)}（總需 ${fmt(exp.need)} / 現有 ${fmt(exp.have)}）<br/>
-              庫存錄影帶：金${fmt(t.gold)} · 黃${fmt(t.yellow)} · 藍${fmt(t.blue)} · 綠${fmt(t.green)}
+              经验缺 ${fmt(exp.deficit)}（总需 ${fmt(exp.need)} / 现有 ${fmt(exp.have)}）<br/>
+              库存录像带：金${fmt(t.gold)} · 黄${fmt(t.yellow)} · 蓝${fmt(t.blue)} · 绿${fmt(t.green)}
             </div>
           </div>`);
       }
@@ -1305,7 +1305,7 @@
 
     function renderSections() {
       if (activeMode === "manual" && !targets.length) {
-        sectionsContainer.innerHTML = `<div class="empty-msg">目前在「手動自訂清單」模式，尚未加入任何幹員。</div>`;
+        sectionsContainer.innerHTML = `<div class="empty-msg">当前在「手动自定义清单」模式，尚未加入任何干员。</div>`;
         return;
       }
       if (!lastSummary) return;
@@ -1348,31 +1348,31 @@
         {
           cls: "sec-gp",
           title: "金紫材料（T5 / T4）",
-          desc: useBreakdown ? "原始高階缺口（已同步向下折算進藍材料與上方活動看板）" : "原始高階材料缺口",
+          desc: useBreakdown ? "原始高阶缺口（已同步向下折算进蓝材料与上方活动看板）" : "原始高阶材料缺口",
           html: gpList.map(i => renderItemCard(i, useBreakdown)).join(""),
         },
         {
           cls: "sec-blue",
-          title: "藍材料（T3 · 刷關主力）",
-          desc: useBreakdown ? "已將金紫缺口等比例折算至藍材料，並先扣除剩餘散料與綠白可合量（標有 UP 者為當期活動材料）" : "僅顯示幹員直接消耗的藍材料缺口",
+          title: "蓝材料（T3 · 刷关主力）",
+          desc: useBreakdown ? "已将金紫缺口等比例折算至蓝材料，并先扣除剩余散料与绿白可合量（标有 UP 者为当期活动材料）" : "仅显示干员直接消耗的蓝材料缺口",
           html: blueList.map(i => renderItemCard(i, useBreakdown)).join(""),
         },
         {
           cls: "sec-gw",
-          title: "綠白材料（T2 / T1）",
-          desc: "僅顯示直接消耗缺口（不從藍材料往下拆）",
+          title: "绿白材料（T2 / T1）",
+          desc: "仅显示直接消耗缺口（不从蓝材料往下拆）",
           html: gwList.map(i => renderItemCard(i, useBreakdown)).join(""),
         },
         {
           cls: "sec-base",
-          title: "龍門幣・作戰紀錄・技巧概要・晶片助劑（膠水）・模組材料",
-          desc: "經驗值折算為金錄影帶；金雙晶片所需的晶片助劑（膠水）直接列在技巧概要旁",
+          title: "龙门币・作战记录・技巧概要・芯片助剂（胶水）・模组材料",
+          desc: "经验值折算为金录像带；金双芯片所需的芯片助剂（胶水）直接列在技巧概要旁",
           html: resCardsHtml + baseList.map(i => renderItemCard(i, useBreakdown)).join(""),
         },
         {
           cls: "sec-chip",
-          title: "職業晶片（紫晶片組・小晶片）",
-          desc: "金雙晶片缺口已自動 1:2 拆解併入紫晶片組並隱藏（膠水移至上方技巧概要旁），只留需要直接刷關的晶片",
+          title: "职业芯片（紫芯片组・小芯片）",
+          desc: "金双芯片缺口已自动 1:2 拆解并入紫芯片组并隐藏（胶水移至上方技巧概要旁），只留需要直接刷关的芯片",
           html: chipList.map(i => renderItemCard(i, useBreakdown)).join(""),
         },
       ];
@@ -1389,7 +1389,7 @@
           </div>`)
         .join("");
 
-      sectionsContainer.innerHTML = rendered || `<div class="empty-msg" style="color:var(--ok);">恭喜！倉庫現有資源已完全足夠此模式的所有目標！</div>`;
+      sectionsContainer.innerHTML = rendered || `<div class="empty-msg" style="color:var(--ok);">恭喜！仓库现有资源已完全足够此模式的所有目标！</div>`;
     }
 
     loadOperatorsAndRefresh();

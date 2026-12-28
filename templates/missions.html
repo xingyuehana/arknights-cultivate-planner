@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>模組任務同關聚合 - 明日方舟材料計算機</title>
+  <title>模组任务同关聚合 - 明日方舟材料计算器</title>
   <style>
     :root {
       --bg: #12151c; --card: #1b202b; --subcard: #151922; --border: #2c3445;
@@ -11,7 +11,7 @@
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: "Microsoft JhengHei", sans-serif;
+      margin: 0; font-family: "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
       background: var(--bg); color: var(--text); padding: 18px 22px 48px;
     }
 
@@ -98,7 +98,7 @@
     }
     .search-input { flex: 1; min-width: 220px; padding: 7px 11px; }
 
-    /* 關卡聚合卡片 */
+    /* 关卡聚合卡片 */
     .stage-list { display: flex; flex-direction: column; gap: 14px; }
     .stage-card {
       background: var(--card); border: 1px solid var(--border);
@@ -216,7 +216,7 @@
       font-size: 11px; color: #7dd3fc; font-weight: bold; white-space: nowrap; flex-shrink: 0;
     }
 
-    /* 通用累計任務網格 */
+    /* 通用累计任务网格 */
     .generic-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 11px;
     }
@@ -239,18 +239,18 @@
 <body>
   <div class="top-header">
     <div class="title-group">
-      <h1>🧩 模組任務同關聚合</h1>
-      <div class="subtitle">排除已解鎖（level ≥ 1）模組，將指定關卡任務依關卡分組並即時偵測同場條件衝突；打勾進度暫存於本機瀏覽器。</div>
+      <h1>🧩 模组任务同关聚合</h1>
+      <div class="subtitle">排除已解锁（level ≥ 1）模组，将指定关卡任务按关卡分组并实时检测同场条件冲突；勾选进度暂存于本机浏览器。</div>
     </div>
     <div class="header-actions">
       <span class="sync-status" id="syncStatus"></span>
-      <a href="/" class="btn btn-back">← 返回材料計算機</a>
-      <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一鍵同步森空島</button>
+      <a href="/" class="btn btn-back">← 返回材料计算器</a>
+      <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一键同步森空岛</button>
     </div>
   </div>
 
   <div id="stageTableNotice" class="notice-bar warn" style="display:none;">
-    <span>⚠️ 尚未偵測到 <code>data/stage_table.json</code>，目前以任務文字解析關卡號。雙擊「更新遊戲資料.bat」更新後重開 <code>app.py</code>，即可補齊官方準確關卡號、關卡名稱與理智消耗。</span>
+    <span>⚠️ 尚未检测到 <code>data/stage_table.json</code>，当前以任务文字解析关卡号。双击「更新游戏资料.bat」更新后重启 <code>app.py</code>，即可补齐官方准确关卡号、关卡名称与理智消耗。</span>
   </div>
   <div id="pruneNotice" class="notice-bar" style="display:none;"></div>
 
@@ -258,50 +258,50 @@
 
   <div class="panel">
     <div class="view-tabs">
-      <button class="tab-btn active" id="tabStage" onclick="setView('stage')">🗺️ 按關卡聚合（指定關卡任務）</button>
-      <button class="tab-btn" id="tabGeneric" onclick="setView('generic')">📋 通用累計任務一覽</button>
+      <button class="tab-btn active" id="tabStage" onclick="setView('stage')">🗺️ 按关卡聚合（指定关卡任务）</button>
+      <button class="tab-btn" id="tabGeneric" onclick="setView('generic')">📋 通用累计任务一览</button>
     </div>
 
     <div class="controls-row">
       <div class="ctrl-box">
-        <span>篩選範圍：</span>
+        <span>筛选范围：</span>
         <select id="selScope">
-          <option value="ready" selected>已擁有且達解鎖門檻（可立即解）</option>
-          <option value="owned">已擁有全部未解鎖</option>
-          <option value="all">全圖鑑未解鎖</option>
+          <option value="ready" selected>已拥有且达解锁门槛（可立即解）</option>
+          <option value="owned">已拥有全部未解锁</option>
+          <option value="all">全图鉴未解锁</option>
         </select>
       </div>
 
       <div class="ctrl-box" id="sortBox">
         <span>排序：</span>
         <select id="selSort">
-          <option value="count" selected>同關幹員數最多</option>
-          <option value="conflict_free">無硬衝突同刷優先</option>
+          <option value="count" selected>同关干员数最多</option>
+          <option value="conflict_free">无硬冲突同刷优先</option>
           <option value="ap">理智消耗最低</option>
-          <option value="code">關卡號順序</option>
+          <option value="code">关卡号顺序</option>
         </select>
       </div>
 
       <div class="ctrl-box" id="multiBox">
-        <label><input type="checkbox" id="chkOnlyMulti" /><span>只看多幹員同關（≥2 人）</span></label>
+        <label><input type="checkbox" id="chkOnlyMulti" /><span>只看多干员同关（≥2 人）</span></label>
       </div>
 
       <div class="ctrl-box" id="noHardBox">
-        <label><input type="checkbox" id="chkOnlyNoHard" /><span>只看無硬衝突</span></label>
+        <label><input type="checkbox" id="chkOnlyNoHard" /><span>只看无硬冲突</span></label>
       </div>
 
       <div class="ctrl-box">
-        <label><input type="checkbox" id="chkHideChecked" /><span>隱藏已打勾</span></label>
+        <label><input type="checkbox" id="chkHideChecked" /><span>隐藏已勾选</span></label>
       </div>
 
-      <input type="text" class="search-input" id="searchInput" placeholder="搜尋幹員簡體名、關卡號（如 3-4 / S2-3 / MN-2）、模組或任務關鍵字..." autocomplete="off" />
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索干员名、关卡号（如 3-4 / S2-3 / MN-2）、模组或任务关键字..." autocomplete="off" />
 
-      <button class="btn btn-ghost btn-sm" onclick="clearAllChecks()">清除全部暫存勾選</button>
+      <button class="btn btn-ghost btn-sm" onclick="clearAllChecks()">清除全部暂存勾选</button>
     </div>
   </div>
 
   <div id="contentContainer">
-    <div class="empty-msg">載入模組任務資料中...</div>
+    <div class="empty-msg">加载模组任务数据中...</div>
   </div>
 
   <script>
@@ -314,10 +314,10 @@
     const PREF_HIDE_CHECKED_KEY = "arknights_missions_hide_checked_v1";
 
     const PROF_MAP_TC = {
-      PIONEER: "先鋒", WARRIOR: "近衛", TANK: "重裝", SNIPER: "狙擊",
-      CASTER: "術師", MEDIC: "醫療", SUPPORT: "輔助", SPECIAL: "特種",
+      PIONEER: "先锋", WARRIOR: "近卫", TANK: "重装", SNIPER: "狙击",
+      CASTER: "术师", MEDIC: "医疗", SUPPORT: "辅助", SPECIAL: "特种",
     };
-    const POS_MAP_TC = { MELEE: "近戰位", RANGED: "遠程位" };
+    const POS_MAP_TC = { MELEE: "近战位", RANGED: "远程位" };
 
     let payload = null;
     let checks = loadChecks();
@@ -337,7 +337,7 @@
     const statsGrid = document.getElementById("statsGrid");
     const contentContainer = document.getElementById("contentContainer");
 
-    // 預設範圍固定為 ready（已擁有且達解鎖門檻）
+    // 默认范围固定为 ready（已拥有且达解锁门槛）
     const savedScope = localStorage.getItem(PREF_SCOPE_KEY);
     selScope.value = ["ready", "owned", "all"].includes(savedScope) ? savedScope : "ready";
     const savedSort = localStorage.getItem(PREF_SORT_KEY);
@@ -390,7 +390,7 @@
     function clearAllChecks() {
       const cnt = Object.keys(checks).length;
       if (!cnt) return;
-      if (!confirm(`確定要清除本機暫存的 ${cnt} 條任務勾選紀錄嗎？`)) return;
+      if (!confirm(`确定要清除本机暂存的 ${cnt} 条任务勾选记录吗？`)) return;
       checks = {};
       saveChecks();
       pruneNotice.style.display = "none";
@@ -412,7 +412,7 @@
       }
       if (removed > 0) {
         saveChecks();
-        pruneNotice.textContent = `🧹 已自動清除 ${removed} 條暫存勾選（對應模組已於遊戲內解鎖並同步）。`;
+        pruneNotice.textContent = `🧹 已自动清除 ${removed} 条暂存勾选（对应模组已于游戏内解锁并同步）。`;
         pruneNotice.style.display = "flex";
       }
     }
@@ -429,7 +429,7 @@
     async function quickSync() {
       btnQuickSync.disabled = true;
       syncStatus.style.color = "var(--accent)";
-      syncStatus.textContent = "正在從森空島拉取最新資料...";
+      syncStatus.textContent = "正在从森空岛拉取最新数据...";
       try {
         const res = await fetch("/api/sync", {
           method: "POST",
@@ -439,16 +439,16 @@
         const data = await res.json();
         if (!res.ok || !data.ok) {
           syncStatus.style.color = "var(--danger)";
-          syncStatus.textContent = `同步失敗：${data.error || "請回主頁更新憑證"}`;
+          syncStatus.textContent = `同步失败：${data.error || "请回主页更新凭证"}`;
           return;
         }
         await loadMissions();
-        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
         syncStatus.style.color = "var(--ok)";
-        syncStatus.textContent = `✅ ${now} 同步完成，已自動更新未解鎖模組清單`;
+        syncStatus.textContent = `✅ ${now} 同步完成，已自动更新未解锁模组清单`;
       } catch (err) {
         syncStatus.style.color = "var(--danger)";
-        syncStatus.textContent = `同步連線失敗：${err.message}`;
+        syncStatus.textContent = `同步连接失败：${err.message}`;
       } finally {
         btnQuickSync.disabled = false;
       }
@@ -533,7 +533,7 @@
       const uniqueOps = Array.from(uniqueOpMap.values());
       const uniqueOpCount = uniqueOps.length;
 
-      // 同一幹員有多個未解鎖模組任務於同關
+      // 同一干员有多个未解锁模组任务于同关
       if (activeItems.length > uniqueOpCount) {
         const seen = new Map();
         for (const m of activeItems) {
@@ -542,7 +542,7 @@
         for (const [cid, cnt] of seen.entries()) {
           if (cnt > 1) {
             const name = uniqueOpMap.get(cid).opName;
-            info.push(`「${name}」有 ${cnt} 個模組任務都在本關，但實戰需注意同一幹員僅能裝備單一模組。`);
+            info.push(`「${name}」有 ${cnt} 个模组任务都在本关，但实战需注意同一干员仅能装备单一模组。`);
           }
         }
       }
@@ -551,11 +551,11 @@
         return { uniqueOpCount, hard, warn, info };
       }
 
-      // 1. 單人／人數上限／部署上限
+      // 1. 单人／人数上限／部署上限
       const soloOps = uniqueOps.filter(m => m.stageMission.constraints.soloOnly);
       if (soloOps.length > 0) {
         const names = soloOps.map(m => m.opName).join("、");
-        hard.push(`單人獨佔：${names} 要求僅限本人上陣，無法與其他 ${uniqueOpCount - 1} 名幹員同場。`);
+        hard.push(`单人独占：${names} 要求仅限本人上阵，无法与其他 ${uniqueOpCount - 1} 名干员同场。`);
       } else {
         let strictest = null;
         for (const m of uniqueOps) {
@@ -568,21 +568,21 @@
         }
         if (strictest && uniqueOpCount > strictest.stageMission.constraints.maxTotal) {
           const cap = strictest.stageMission.constraints.maxTotal;
-          const supNote = strictest.stageMission.constraints.includesSupportCap ? "（含助戰）" : "";
-          hard.push(`人數超限：${strictest.opName} 限制全隊最多 ${cap} 人${supNote}，目前同關有 ${uniqueOpCount} 名幹員，需分批解。`);
+          const supNote = strictest.stageMission.constraints.includesSupportCap ? "（含助战）" : "";
+          hard.push(`人数超限：${strictest.opName} 限制全队最多 ${cap} 人${supNote}，当前同关有 ${uniqueOpCount} 名干员，需分批解。`);
         } else if (strictest && strictest.stageMission.constraints.includesSupportCap && uniqueOpCount >= strictest.stageMission.constraints.maxTotal) {
-          warn.push(`助戰名額限制：${strictest.opName} 的上限 ${strictest.stageMission.constraints.maxTotal} 人包含助戰，同刷請勿借人。`);
+          warn.push(`助战名额限制：${strictest.opName} 的上限 ${strictest.stageMission.constraints.maxTotal} 人包含助战，同刷请勿借人。`);
         }
       }
 
       for (const m of uniqueOps) {
         const depCap = m.stageMission.constraints.maxDeployOther;
         if (depCap !== null && depCap !== undefined && uniqueOpCount - 1 > depCap) {
-          hard.push(`部署上限：${m.opName} 限制最多部署本人＋${depCap} 名其他幹員，無法讓全部 ${uniqueOpCount} 人同時上場。`);
+          hard.push(`部署上限：${m.opName} 限制最多部署本人＋${depCap} 名其他干员，无法让全部 ${uniqueOpCount} 人同时上场。`);
         }
       }
 
-      // 2. 兩兩配對衝突（同角色異形態、禁職業、限職業、限站位、限星級、首發部署）
+      // 2. 两两配对冲突（同角色异形态、禁职业、限职业、限站位、限星级、首发部署）
       for (let i = 0; i < uniqueOps.length; i++) {
         for (let j = i + 1; j < uniqueOps.length; j++) {
           const A = uniqueOps[i];
@@ -591,63 +591,63 @@
           const cB = B.stageMission.constraints;
 
           if (A.baseCharId === B.baseCharId && A.charId !== B.charId) {
-            hard.push(`同角互斥：${A.opName} 與 ${B.opName} 為同角色不同形態，無法同時編入一隊。`);
+            hard.push(`同角互斥：${A.opName} 与 ${B.opName} 为同角色不同形态，无法同时编入一队。`);
             continue;
           }
 
           if (cA.forbidOtherProfs.includes(B.profession)) {
-            hard.push(`禁職業衝突：${A.opName} 禁其他${PROF_MAP_TC[B.profession] || B.profession}，與 ${B.opName} 衝突。`);
+            hard.push(`禁职业冲突：${A.opName} 禁其他${PROF_MAP_TC[B.profession] || B.profession}，与 ${B.opName} 冲突。`);
           }
           if (cB.forbidOtherProfs.includes(A.profession)) {
-            hard.push(`禁職業衝突：${B.opName} 禁其他${PROF_MAP_TC[A.profession] || A.profession}，與 ${A.opName} 衝突。`);
+            hard.push(`禁职业冲突：${B.opName} 禁其他${PROF_MAP_TC[A.profession] || A.profession}，与 ${A.opName} 冲突。`);
           }
 
           if (cA.allowOtherProfs.length > 0 && !cA.allowOtherProfs.includes(B.profession)) {
             const allowTxt = cA.allowOtherProfs.map(p => PROF_MAP_TC[p] || p).join("／");
-            hard.push(`限職業衝突：${A.opName} 要求其他隊員限${allowTxt}，與 ${B.opName}（${B.professionName}）衝突。`);
+            hard.push(`限职业冲突：${A.opName} 要求其他队员限${allowTxt}，与 ${B.opName}（${B.professionName}）冲突。`);
           }
           if (cB.allowOtherProfs.length > 0 && !cB.allowOtherProfs.includes(A.profession)) {
             const allowTxt = cB.allowOtherProfs.map(p => PROF_MAP_TC[p] || p).join("／");
-            hard.push(`限職業衝突：${B.opName} 要求其他隊員限${allowTxt}，與 ${A.opName}（${A.professionName}）衝突。`);
+            hard.push(`限职业冲突：${B.opName} 要求其他队员限${allowTxt}，与 ${A.opName}（${A.professionName}）冲突。`);
           }
 
           if (cA.allowOtherPos && B.position && B.position !== cA.allowOtherPos) {
-            hard.push(`限站位衝突：${A.opName} 要求其他隊員限${POS_MAP_TC[cA.allowOtherPos] || cA.allowOtherPos}，與 ${B.opName}（${B.positionName}）衝突。`);
+            hard.push(`限站位冲突：${A.opName} 要求其他队员限${POS_MAP_TC[cA.allowOtherPos] || cA.allowOtherPos}，与 ${B.opName}（${B.positionName}）冲突。`);
           }
           if (cB.allowOtherPos && A.position && A.position !== cB.allowOtherPos) {
-            hard.push(`限站位衝突：${B.opName} 要求其他隊員限${POS_MAP_TC[cB.allowOtherPos] || cB.allowOtherPos}，與 ${A.opName}（${A.positionName}）衝突。`);
+            hard.push(`限站位冲突：${B.opName} 要求其他队员限${POS_MAP_TC[cB.allowOtherPos] || cB.allowOtherPos}，与 ${A.opName}（${A.positionName}）冲突。`);
           }
 
           if (cA.allowOtherStar && B.star !== cA.allowOtherStar) {
-            hard.push(`限星級衝突：${A.opName} 要求其他隊員限 ${cA.allowOtherStar}★，與 ${B.opName}（${B.star}★）衝突。`);
+            hard.push(`限星级冲突：${A.opName} 要求其他队员限 ${cA.allowOtherStar}★，与 ${B.opName}（${B.star}★）冲突。`);
           }
           if (cB.allowOtherStar && A.star !== cB.allowOtherStar) {
-            hard.push(`限星級衝突：${B.opName} 要求其他隊員限 ${cB.allowOtherStar}★，與 ${A.opName}（${A.star}★）衝突。`);
+            hard.push(`限星级冲突：${B.opName} 要求其他队员限 ${cB.allowOtherStar}★，与 ${A.opName}（${A.star}★）冲突。`);
           }
 
           if (cA.firstDeploy && cB.firstDeploy) {
-            hard.push(`首發衝突：${A.opName} 與 ${B.opName} 皆要求第一位部署。`);
+            hard.push(`首发冲突：${A.opName} 与 ${B.opName} 皆要求第一位部署。`);
           }
         }
       }
 
-      // 3. 軟衝突（操作／節奏／資源競爭）
+      // 3. 软冲突（操作／节奏／资源竞争）
       const specKillOps = uniqueOps.filter(m => m.stageMission.constraints.specificEnemyKill);
       const anyKillOps = uniqueOps.filter(m => m.stageMission.constraints.needsKill);
       if (specKillOps.length >= 2) {
-        warn.push(`特定敵人擊殺競爭：${specKillOps.map(m => m.opName).join("、")} 均需擊殺指定敵人，請確認場上數量夠分配。`);
+        warn.push(`特定敌人击杀竞争：${specKillOps.map(m => m.opName).join("、")} 均需击杀指定敌人，请确认场上数量够分配。`);
       } else if (anyKillOps.length >= 2) {
-        warn.push(`擊殺數分配：${anyKillOps.map(m => m.opName).join("、")} 皆有擊殺要求，注意尾刀分配。`);
+        warn.push(`击杀数分配：${anyKillOps.map(m => m.opName).join("、")} 皆有击杀要求，注意尾刀分配。`);
       }
 
       const dmgOps = uniqueOps.filter(m => m.stageMission.constraints.needsDamage);
       if (dmgOps.length >= 2) {
-        warn.push(`傷害／爆發競爭：${dmgOps.map(m => m.opName).join("、")} 皆要求造成足量傷害或元素爆發。`);
+        warn.push(`伤害／爆发竞争：${dmgOps.map(m => m.opName).join("、")} 皆要求造成足量伤害或元素爆发。`);
       }
 
       const skillOps = uniqueOps.filter(m => m.stageMission.constraints.needsSkill);
       if (skillOps.length >= 2) {
-        warn.push(`開技節奏注意：${skillOps.map(m => m.opName).join("、")} 皆需開技次數，必要時稍微拖波次。`);
+        warn.push(`开技节奏注意：${skillOps.map(m => m.opName).join("、")} 皆需开技次数，必要时稍微拖波次。`);
       }
 
       return { uniqueOpCount, hard, warn, info };
@@ -668,35 +668,35 @@
 
       statsGrid.innerHTML = `
         <div class="stat-card">
-          <div class="stat-label">總任務模組數</div>
+          <div class="stat-label">总任务模组数</div>
           <div class="stat-val">${st.totalMissionModules ?? 0}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">已解鎖（已排除）</div>
+          <div class="stat-label">已解锁（已排除）</div>
           <div class="stat-val ok">${st.unlocked ?? 0}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">可立即解（已達門檻）</div>
+          <div class="stat-label">可立即解（已达门槛）</div>
           <div class="stat-val accent">${st.ready ?? 0}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">未達等級／精二</div>
+          <div class="stat-label">未达等级／精二</div>
           <div class="stat-val warn">${st.underLevel ?? 0}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">未擁有幹員模組</div>
+          <div class="stat-label">未拥有干员模组</div>
           <div class="stat-val danger">${st.unowned ?? 0}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">目前符合模組數</div>
+          <div class="stat-label">当前符合模组数</div>
           <div class="stat-val purple">${filtered.length}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">多幹員同關（可同刷）</div>
-          <div class="stat-val ok">${multiCount} <span style="font-size:13px;color:var(--muted);">(${multiCleanCount} 無硬衝)</span></div>
+          <div class="stat-label">多干员同关（可同刷）</div>
+          <div class="stat-val ok">${multiCount} <span style="font-size:13px;color:var(--muted);">(${multiCleanCount} 无硬冲)</span></div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">本機暫存已打勾</div>
+          <div class="stat-label">本机暂存已勾选</div>
           <div class="stat-val accent">${checkedCount}</div>
         </div>
       `;
@@ -768,7 +768,7 @@
         if (sortKey === "code") {
           return codeCmp;
         }
-        // 預設：同關未勾選幹員數最多 -> 硬衝突少 -> 軟衝突少 -> 理智低 -> 關卡號
+        // 默认：同关未勾选干员数最多 -> 硬冲突少 -> 软冲突少 -> 理智低 -> 关卡号
         return (b.analysis.uniqueOpCount - a.analysis.uniqueOpCount)
           || (a.analysis.hard.length - b.analysis.hard.length)
           || (a.analysis.warn.length - b.analysis.warn.length)
@@ -777,7 +777,7 @@
       });
 
       if (!groups.length) {
-        contentContainer.innerHTML = `<div class="empty-msg">沒有符合目前篩選條件的關卡任務。可放寬範圍或取消「只看多幹員同關／無硬衝突」。</div>`;
+        contentContainer.innerHTML = `<div class="empty-msg">没有符合当前筛选条件的关卡任务。可放宽范围或取消「只看多干员同关／无硬冲突」。</div>`;
         return;
       }
 
@@ -790,11 +790,11 @@
 
         if (allDone) {
           cardCls = "all-checked";
-          statusBadge = `<span class="status-pill ok">✓ 本關暫存全勾</span>`;
+          statusBadge = `<span class="status-pill ok">✓ 本关暂存全勾</span>`;
         } else if (a.uniqueOpCount >= 2) {
           if (a.hard.length > 0) {
             cardCls = "multi-hard";
-            statusBadge = `<span class="status-pill hard">⛔ 硬衝突 (${a.hard.length}) · 需分批</span>`;
+            statusBadge = `<span class="status-pill hard">⛔ 硬冲突 (${a.hard.length}) · 需分批</span>`;
           } else if (a.warn.length > 0) {
             cardCls = "multi-warn";
             statusBadge = `<span class="status-pill warn">⚠️ 可同解但留意 (${a.warn.length})</span>`;
@@ -805,7 +805,7 @@
         }
 
         const countBadge = a.uniqueOpCount >= 2
-          ? `<span class="status-pill count-multi">${a.uniqueOpCount} 名幹員待解</span>`
+          ? `<span class="status-pill count-multi">${a.uniqueOpCount} 名干员待解</span>`
           : `<span class="status-pill count-single">${a.uniqueOpCount} 名待解${g.checkedCount ? ` · 已勾 ${g.checkedCount}` : ""}</span>`;
 
         const apPill = m.apCost !== null && m.apCost !== undefined
@@ -815,14 +815,14 @@
           ? `<span class="stage-meta-pill">${esc(m.eventLabel)}</span>`
           : (m.stageTypeLabel ? `<span class="stage-meta-pill">${esc(m.stageTypeLabel)}</span>` : "");
         const envPill = m.hasNormalEnv
-          ? `<span class="stage-meta-pill">標準實戰環境</span>`
+          ? `<span class="stage-meta-pill">标准实战环境</span>`
           : "";
 
         let conflictHtml = "";
         if (!allDone && (a.hard.length || a.warn.length || a.info.length)) {
           const bgCls = a.hard.length ? "hard-bg" : (a.warn.length ? "warn-bg" : "");
           const lines = [
-            ...a.hard.map(t => `<div class="conflict-item"><span class="cf-tag hard">硬衝</span><span>${esc(t)}</span></div>`),
+            ...a.hard.map(t => `<div class="conflict-item"><span class="cf-tag hard">硬冲</span><span>${esc(t)}</span></div>`),
             ...a.warn.map(t => `<div class="conflict-item"><span class="cf-tag warn">注意</span><span>${esc(t)}</span></div>`),
             ...a.info.map(t => `<div class="conflict-item"><span class="cf-tag info">提示</span><span>${esc(t)}</span></div>`),
           ].join("");
@@ -843,13 +843,13 @@
           const bothChk = smChk && gmChk;
           const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
           const favorTag = item.unlockFavorLv1 > 0
-            ? `<span class="c-tag warn">1 級信賴門檻 ${item.unlockFavorLv1}</span>`
+            ? `<span class="c-tag warn">1 级信赖门槛 ${item.unlockFavorLv1}</span>`
             : "";
 
           const pairedHtml = gm ? `
             <div class="paired-generic ${gmChk ? "is-checked" : ""}">
               <input type="checkbox" ${gmChk ? "checked" : ""} onchange="toggleCheck('${esc(gm.id)}', this.checked)" />
-              <span class="paired-label">搭配累計</span>
+              <span class="paired-label">搭配累计</span>
               <span class="paired-desc">${esc(gm.desc)}</span>
             </div>` : "";
 
@@ -865,7 +865,7 @@
                   <span class="mod-pill">${esc(item.equipCode || "MOD")} · ${esc(item.equipName)}</span>
                   <span class="prof-pill">${esc(item.professionName)} · ${esc(item.positionName)}</span>
                   <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
-                  ${bothChk ? `<span class="unlock-ready-pill">✅ 兩項已勾，可回遊戲解鎖</span>` : ""}
+                  ${bothChk ? `<span class="unlock-ready-pill">✅ 两项已勾，可回游戏解锁</span>` : ""}
                   ${favorTag}
                 </div>
                 <div class="mission-desc">${esc(sm.desc)}</div>
@@ -913,7 +913,7 @@
       });
 
       if (!list.length) {
-        contentContainer.innerHTML = `<div class="empty-msg">沒有符合目前篩選條件的通用累計任務。</div>`;
+        contentContainer.innerHTML = `<div class="empty-msg">没有符合当前筛选条件的通用累计任务。</div>`;
         return;
       }
 
@@ -936,8 +936,8 @@
                 <span class="op-name">${esc(item.opName)}</span>
                 <span class="mod-pill">${esc(item.equipCode || "MOD")}</span>
                 <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
-                ${stCode ? `<span class="stage-meta-pill">配對關：${esc(stCode)}</span>` : ""}
-                ${bothChk ? `<span class="unlock-ready-pill">✅ 可解鎖</span>` : ""}
+                ${stCode ? `<span class="stage-meta-pill">配对关：${esc(stCode)}</span>` : ""}
+                ${bothChk ? `<span class="unlock-ready-pill">✅ 可解锁</span>` : ""}
               </div>
               <div class="mission-desc">${esc(gm.desc)}</div>
               ${renderTags(gm.constraints.tags)}

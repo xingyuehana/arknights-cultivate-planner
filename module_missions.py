@@ -4,28 +4,28 @@ import re
 from typing import Optional
 
 PROFESSION_TC = {
-    "PIONEER": "先鋒",
-    "WARRIOR": "近衛",
-    "TANK": "重裝",
-    "SNIPER": "狙擊",
-    "CASTER": "術師",
-    "MEDIC": "醫療",
-    "SUPPORT": "輔助",
-    "SPECIAL": "特種",
+    "PIONEER": "先锋",
+    "WARRIOR": "近卫",
+    "TANK": "重装",
+    "SNIPER": "狙击",
+    "CASTER": "术师",
+    "MEDIC": "医疗",
+    "SUPPORT": "辅助",
+    "SPECIAL": "特种",
 }
 
 POSITION_TC = {
-    "MELEE": "近戰位",
-    "RANGED": "遠程位",
+    "MELEE": "近战位",
+    "RANGED": "远程位",
 }
 
 STAGE_TYPE_TC = {
-    "MAIN": "主線",
-    "SUB": "主線支線",
-    "ACTIVITY": "插曲／活動",
-    "CAMPAIGN": "剿滅作戰",
-    "DAILY": "物資籌備",
-    "GUIDE": "教學",
+    "MAIN": "主线",
+    "SUB": "主线支线",
+    "ACTIVITY": "插曲／活动",
+    "CAMPAIGN": "剿灭作战",
+    "DAILY": "物资筹备",
+    "GUIDE": "教学",
 }
 
 EVOLVE_MAP = {
@@ -34,7 +34,7 @@ EVOLVE_MAP = {
     "PHASE_2": 2,
 }
 
-# 升變阿米婭在 character_table.json 無獨立條目，於此補齊顯示名稱與職業／站位資訊
+# 升变阿米娅在 character_table.json 无独立条目，于此补齐显示名称与职业／站位信息
 AMIYA_ALT_META = {
     "char_1001_amiya2": {
         "name": "阿米娅 (近卫)",
@@ -69,7 +69,7 @@ def _parse_rarity_star(rarity_val) -> int:
 
 
 def load_stage_map(path: str = "data/stage_table.json") -> tuple[dict, bool]:
-    """讀取 stage_table.json 後僅保留輕量關卡映射，不保留整份 JSON 於記憶體。"""
+    """读取 stage_table.json 后仅保留轻量关卡映射，不保留整份 JSON 于内存。"""
     if not os.path.exists(path):
         return {}, False
 
@@ -92,7 +92,7 @@ def load_stage_map(path: str = "data/stage_table.json") -> tuple[dict, bool]:
         del raw
         return stage_map, True
     except Exception as exc:
-        print(f"[警告] 讀取 {path} 失敗，將改用任務文字解析關卡號：{exc}")
+        print(f"[警告] 读取 {path} 失败，将改用任务文字解析关卡号：{exc}")
         return {}, False
 
 
@@ -107,10 +107,10 @@ def _extract_stage_info(stage_id: str, desc: str, stage_map: dict) -> dict:
         kind = m_ev.group(1)
         detail = m_ev.group(2).strip()
         kind_tc = {
-            "主题曲": "主題曲",
+            "主题曲": "主题曲",
             "插曲": "插曲",
-            "别传": "別傳",
-            "剿灭": "剿滅",
+            "别传": "别传",
+            "剿灭": "剿灭",
         }.get(kind, kind)
         event_label = f"{kind_tc}·{detail}" if detail else kind_tc
 
@@ -127,9 +127,9 @@ def _extract_stage_info(stage_id: str, desc: str, stage_map: dict) -> dict:
     stage_type_label = STAGE_TYPE_TC.get(stage_type, "")
     if not stage_type_label:
         if stage_id.startswith("main_"):
-            stage_type_label = "主線"
+            stage_type_label = "主线"
         elif stage_id.startswith("sub_"):
-            stage_type_label = "主線支線"
+            stage_type_label = "主线支线"
         elif event_label:
             stage_type_label = event_label.split("·")[0]
 
@@ -156,7 +156,7 @@ def _parse_int_safe(val) -> Optional[int]:
 
 
 def parse_mission_constraints(mission: dict) -> dict:
-    """解析單條模組任務的結構化條件與顯示標籤。"""
+    """解析单条模组任务的结构化条件与显示标签。"""
     tpl = mission.get("template") or ""
     desc = mission.get("desc") or ""
     params = [str(p) for p in (mission.get("paramList") or [])]
@@ -201,7 +201,7 @@ def parse_mission_constraints(mission: dict) -> dict:
                 if prof and prof not in parsed_profs:
                     parsed_profs.append(prof)
         if min_cnt == 0:
-            # 例如深海色 2-4 的 "0,SNIPER" 實為「僅限本人 1 人單通」
+            # 例如深海色 2-4 的 "0,SNIPER" 实为“仅限本人 1 人单通”
             solo_only = True
             max_other = 0
             max_total = 1
@@ -305,13 +305,13 @@ def parse_mission_constraints(mission: dict) -> dict:
 
     tags = []
     if require_support:
-        tags.append({"kind": "require_support", "label": "需助戰", "severity": "hard"})
+        tags.append({"kind": "require_support", "label": "需助战", "severity": "hard"})
     if ban_support:
-        tags.append({"kind": "ban_support", "label": "禁助戰", "severity": "hard"})
+        tags.append({"kind": "ban_support", "label": "禁助战", "severity": "hard"})
     if solo_only:
-        tags.append({"kind": "solo", "label": "單人限本人", "severity": "hard"})
+        tags.append({"kind": "solo", "label": "单人限本人", "severity": "hard"})
     elif max_total is not None:
-        sup_suffix = "（含助戰）" if includes_support_cap else ""
+        sup_suffix = "（含助战）" if includes_support_cap else ""
         tags.append({"kind": "squad_size", "label": f"最多 {max_total} 人{sup_suffix}", "severity": "hard"})
     if max_deploy_other is not None:
         tags.append({"kind": "deploy_cap", "label": f"部署限本人+{max_deploy_other}人", "severity": "hard"})
@@ -326,24 +326,24 @@ def parse_mission_constraints(mission: dict) -> dict:
     if allow_other_star is not None:
         tags.append({"kind": "allow_star", "label": f"其他限 {allow_other_star}★", "severity": "hard"})
     if first_deploy:
-        label = "首發且不撤退" if no_retreat else "第一位部署"
+        label = "首发且不撤退" if no_retreat else "第一位部署"
         tags.append({"kind": "first_deploy", "label": label, "severity": "hard"})
     if no_any_dead:
-        tags.append({"kind": "no_dead", "label": "全員不倒", "severity": "warn"})
+        tags.append({"kind": "no_dead", "label": "全员不倒", "severity": "warn"})
     if specific_enemy_kill:
-        tags.append({"kind": "kill_specific", "label": "特定敵人擊殺", "severity": "warn"})
+        tags.append({"kind": "kill_specific", "label": "特定敌人击杀", "severity": "warn"})
     elif needs_kill:
-        tags.append({"kind": "kill", "label": "擊殺", "severity": "warn"})
+        tags.append({"kind": "kill", "label": "击杀", "severity": "warn"})
     if needs_damage:
-        tags.append({"kind": "damage", "label": "傷害／爆發", "severity": "warn"})
+        tags.append({"kind": "damage", "label": "伤害／爆发", "severity": "warn"})
     if needs_skill:
-        tags.append({"kind": "skill", "label": "開技", "severity": "warn"})
+        tags.append({"kind": "skill", "label": "开技", "severity": "warn"})
     if needs_deploy_count and max_deploy_other is None:
-        tags.append({"kind": "deploy", "label": "部署／召喚", "severity": "warn"})
+        tags.append({"kind": "deploy", "label": "部署／召唤", "severity": "warn"})
     if battle_count is not None:
-        tags.append({"kind": "battle_cnt", "label": f"完成 {battle_count} 戰", "severity": "info"})
+        tags.append({"kind": "battle_cnt", "label": f"完成 {battle_count} 战", "severity": "info"})
     if non_support:
-        tags.append({"kind": "non_support", "label": "非助戰", "severity": "muted"})
+        tags.append({"kind": "non_support", "label": "非助战", "severity": "muted"})
 
     return {
         "template": tpl,
@@ -379,7 +379,7 @@ def build_missions_data(
     op_map: dict,
     stage_table_path: str = "data/stage_table.json",
 ) -> dict:
-    """建構模組任務同關聚合所需的輕量資料，排除已解鎖（level >= 1）模組。"""
+    """构建模组任务同关聚合所需的轻量数据，排除已解锁（level >= 1）模组。"""
     stage_map, has_stage_table = load_stage_map(stage_table_path)
     equip_dict = uniequip_table.get("equipDict") or {}
     mission_list = uniequip_table.get("missionList") or {}
@@ -412,7 +412,7 @@ def build_missions_data(
         cur_base = my_chars.get(base_char_id)
         cur_tmpl = my_chars.get(tmpl_id) if tmpl_id else None
 
-        # 檢查模組等級時同時比對本體與升變形態（確保阿米婭升變模組皆能正確排除）
+        # 检查模组等级时同时比对本体与升变形态（确保阿米娅升变模组皆能正确排除）
         equip_lv = 0
         for rec in (cur_base, cur_tmpl):
             if not rec:
@@ -450,15 +450,15 @@ def build_missions_data(
 
         if not owned:
             readiness = "unowned"
-            readiness_note = "未擁有"
+            readiness_note = "未拥有"
             stats["unowned"] += 1
         elif cur_evolve < unlock_evolve or (cur_evolve == unlock_evolve and cur_level < unlock_level):
             readiness = "under_level"
-            readiness_note = f"現精{cur_evolve} Lv.{cur_level} → 需精{unlock_evolve} Lv.{unlock_level}"
+            readiness_note = f"现精{cur_evolve} Lv.{cur_level} → 需精{unlock_evolve} Lv.{unlock_level}"
             stats["underLevel"] += 1
         else:
             readiness = "ready"
-            readiness_note = f"精{cur_evolve} Lv.{cur_level}（已達標）"
+            readiness_note = f"精{cur_evolve} Lv.{cur_level}（已达标）"
             stats["ready"] += 1
 
         stage_mission = None
@@ -509,7 +509,7 @@ def build_missions_data(
             "genericMission": generic_mission,
         })
 
-    # 讓 stage_map 隨函式結束立即釋放
+    # 让 stage_map 随函数结束立即释放
     del stage_map
 
     stats["stageCount"] = len(stage_meta)
