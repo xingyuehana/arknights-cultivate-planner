@@ -27,10 +27,11 @@
       padding: 7px 14px; border-radius: 7px; font-size: 13.5px; font-weight: bold;
       cursor: pointer; border: 1px solid var(--border); transition: opacity 0.15s, background 0.15s;
     }
-    a.btn { text-decoration: none; display: inline-flex; align-items: center; }
-    .btn-nav { background: #162925; color: #6ee7b7; border-color: #216354; }
-    .btn-nav:hover { background: #1d3832; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-event { background: #1e2a3d; color: #bae6fd; border-color: #35608a; }
+    .btn-event:hover:not(:disabled) { background: #263650; }
+    .event-up-msg { font-size: 12px; color: var(--muted); min-height: 16px; margin-top: 2px; }
+    .event-controls-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .btn-sync { background: #14334a; color: #7dd3fc; border-color: #25638d; }
     .btn-sync:hover:not(:disabled) { background: #1a4361; }
     .btn-cred { background: #261f38; color: #d8b4fe; border-color: #5b3a91; }
@@ -250,7 +251,11 @@
     }
     .dropdown-header {
       padding: 6px 12px; font-size: 12px; color: var(--muted);
-      background: #191e2a; border-bottom: 1px solid var(--border); position: sticky; top: 0;
+      background: #191e2a; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2;
+    }
+    .dropdown-group-title {
+      padding: 4px 12px; font-size: 11.5px; font-weight: bold; color: #7dd3fc;
+      background: #171d29; border-bottom: 1px solid #2a3142;
     }
     .dropdown-item {
       padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
@@ -365,7 +370,7 @@
     /* 更新 cred 弹窗 */
     .modal-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      z-index: 100; align-items: center; justify-content: center; padding: 16px;
+      z-index: 999; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
@@ -401,7 +406,6 @@
     <h1>明日方舟材料计算器</h1>
     <div class="header-actions">
       <span class="sync-status" id="syncStatus"></span>
-      <a href="/missions" class="btn btn-nav">🧩 模组任务聚合</a>
       <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一键同步森空岛仓库</button>
       <button class="btn btn-cred" onclick="openCredModal()">🔑 更新凭证 (cred)</button>
     </div>
@@ -413,13 +417,17 @@
       <div class="event-title-wrap">
         <div class="event-title">🎯 当期活动 UP 三蓝材料・刷图决策看板</div>
         <div class="event-sub">已将金/紫材料需求全数递推折算为蓝材料，并先扣除你仓库现有库存与可合散料——直接看这三格决定刷不刷！</div>
+        <div class="event-up-msg" id="eventUpMsg"></div>
       </div>
-      <div class="scope-box">
-        <span>计算范围：</span>
-        <select id="selScope">
-          <option value="all" selected>全图鉴所有干员</option>
-          <option value="owned">仅已拥有干员</option>
-        </select>
+      <div class="event-controls-right">
+        <button class="btn btn-event btn-sm" id="btnSyncEventUp" onclick="syncCurrentEventUp()">🎯 同步当期活动 UP</button>
+        <div class="scope-box">
+          <span>计算范围：</span>
+          <select id="selScope">
+            <option value="all" selected>全图鉴所有干员</option>
+            <option value="owned">仅已拥有干员</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -492,9 +500,10 @@
   <div class="panel" id="opPanel" style="display:none;">
     <div class="search-bar">
       <div class="search-wrap">
-        <input type="text" id="searchInput" placeholder="点击直接浏览最新实装干员，或输入干员名（如：阿米娅）..." autocomplete="off" />
+        <input type="text" id="searchInput" placeholder="点击浏览干员列表，或输入干员名（如：阿米娅）..." autocomplete="off" />
         <div class="dropdown" id="dropdown"></div>
       </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnOpSortDir" onclick="toggleOpSortDir()">排序：6★ → 1★</button>
       <label class="filter-pill" title="只列出还没抽到的干员，方便挑新卡">
         <input type="checkbox" id="chkOnlyUnowned" />
         <span>只看未拥有</span>
@@ -575,6 +584,9 @@
     };
 
     let allOps = [];
+    let hasReleaseYears = false;
+    let opSortDir = localStorage.getItem("arknights_op_sort_dir_v1") || "asc";
+    if (opSortDir !== "asc" && opSortDir !== "desc") opSortDir = "asc";
     let blueMaterials = [];
     let blueMatMap = {};
     let chipStock = [];
@@ -649,10 +661,12 @@
       const res = await fetch("/api/operators");
       const data = await res.json();
       allOps = data.operators || [];
+      hasReleaseYears = Boolean(data.hasReleaseYears);
       blueMaterials = data.blueMaterials || [];
       blueMatMap = Object.fromEntries(blueMaterials.map(b => [b.id, b]));
       chipStock = data.chipStock || [];
       catalystStock = data.catalystStock || null;
+      syncOpSortBtn();
       ensureUpSlots();
       renderChipAlert();
       renderTargets();
@@ -792,8 +806,51 @@
     function onChangeUpSlot(slotIdx, newItemId) {
       upSlots[slotIdx] = newItemId;
       localStorage.setItem("arknights_up_slots_v1", JSON.stringify(upSlots));
+      const msgEl = document.getElementById("eventUpMsg");
+      if (msgEl) {
+        msgEl.style.color = "var(--muted)";
+        msgEl.textContent = "已手动修改 UP 材料并保存。";
+      }
       renderUpBoard();
       renderSections();
+    }
+
+    async function syncCurrentEventUp() {
+      const btn = document.getElementById("btnSyncEventUp");
+      const msgEl = document.getElementById("eventUpMsg");
+      btn.disabled = true;
+      msgEl.style.color = "var(--accent)";
+      msgEl.textContent = "正在检测当期常规 SS / 故事集活动...";
+      try {
+        const res = await fetch("/api/event_up");
+        const data = await res.json();
+        const validIds = new Set(blueMaterials.map(b => b.id));
+        const items = (data.items || []).filter(id => validIds.has(id));
+
+        if (data.status === "matched_ss" && items.length >= 3) {
+          upSlots = items.slice(0, 3);
+          localStorage.setItem("arknights_up_slots_v1", JSON.stringify(upSlots));
+          msgEl.style.color = "var(--ok)";
+          msgEl.textContent = `✅ ${data.message}`;
+          renderUpBoard();
+          renderSections();
+        } else if (data.status === "matched_mini" && items.length >= 2) {
+          upSlots = [items[0], items[1], upSlots[2] || items[0]];
+          localStorage.setItem("arknights_up_slots_v1", JSON.stringify(upSlots));
+          msgEl.style.color = "var(--craft)";
+          msgEl.textContent = `ℹ️ ${data.message}`;
+          renderUpBoard();
+          renderSections();
+        } else {
+          msgEl.style.color = data.ok ? "var(--muted)" : "var(--danger)";
+          msgEl.textContent = data.message || "当前无进行中的常规 SS / 故事集活动，已保留现有选择。";
+        }
+      } catch (err) {
+        msgEl.style.color = "var(--danger)";
+        msgEl.textContent = `识别当期活动失败：${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     selScope.addEventListener("change", () => {
@@ -916,6 +973,9 @@
         const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
         syncStatus.style.color = "var(--ok)";
         syncStatus.textContent = `✅ ${now} 同步完成（${data.charsCount} 干员 / ${data.itemsCount} 种材料）`;
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "arknights_synced" }, window.location.origin);
+        }
       } catch (err) {
         syncStatus.style.color = "var(--danger)";
         syncStatus.textContent = `同步连接失败：${err.message}`;
@@ -980,6 +1040,9 @@
         const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
         syncStatus.style.color = "var(--ok)";
         syncStatus.textContent = `✅ ${now} 已更新 cred 并同步完成（${data.charsCount} 干员 / ${data.itemsCount} 种材料）`;
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "arknights_synced" }, window.location.origin);
+        }
         closeCredModal();
       } catch (err) {
         modalMsg.style.color = "var(--danger)";
@@ -989,7 +1052,45 @@
       }
     }
 
+    // 响应外壳转发的跨标签同步刷新通知
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data && event.data.type === "arknights_refresh_data") {
+        loadOperatorsAndRefresh();
+      }
+    });
+
     /* 手动干员搜索与目标管理 */
+    function syncOpSortBtn() {
+      const btn = document.getElementById("btnOpSortDir");
+      if (!btn) return;
+      if (hasReleaseYears) {
+        btn.textContent = opSortDir === "asc" ? "排序：2019 → 今年" : "排序：今年 → 2019";
+      } else {
+        btn.textContent = opSortDir === "asc" ? "排序：6★ → 1★" : "排序：1★ → 6★";
+      }
+    }
+
+    function toggleOpSortDir() {
+      opSortDir = opSortDir === "asc" ? "desc" : "asc";
+      localStorage.setItem("arknights_op_sort_dir_v1", opSortDir);
+      syncOpSortBtn();
+      if (dropdown.style.display === "block") renderDropdown();
+    }
+
+    function renderOpDropdownRow(op) {
+      const starCls = op.star >= 6 ? "star-6" : op.star === 5 ? "star-5" : op.star === 4 ? "star-4" : "tag";
+      const statusBadge = op.owned
+        ? `<span class="badge-owned">已拥有 · 精${op.curEvolve} Lv.${op.curLevel}</span>`
+        : `<span class="badge-unowned">未拥有</span>`;
+      const addedHint = targets.some(t => t.id === op.id) ? ` <span class="tag">[已加入]</span>` : "";
+      return `
+        <div class="dropdown-item" onclick="addTarget('${op.id}')">
+          <span><span class="${starCls}">${op.star}★</span> ${op.name} <span class="tag">${op.profession}</span>${addedHint}</span>
+          ${statusBadge}
+        </div>`;
+    }
+
     function renderDropdown() {
       const q = searchInput.value.trim();
       const unownedOnly = chkOnlyUnowned.checked;
@@ -997,26 +1098,65 @@
         if (unownedOnly && op.owned) return false;
         if (q && !op.name.includes(q)) return false;
         return true;
-      }).slice(0, 40);
+      });
 
-      const headerText = q
-        ? `搜索结果（前 ${matches.length} 条，按最新实装排序）`
-        : `最新实装干员列表（前 ${matches.length} 条${unownedOnly ? " · 仅未拥有" : ""}）`;
+      const list = matches.slice(0, 500);
+      let bodyHtml = "";
+      let headerText = "";
+
+      if (hasReleaseYears) {
+        const groups = new Map();
+        const unknownKey = "__unknown__";
+        for (const op of list) {
+          const k = op.releaseYear || unknownKey;
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(op);
+        }
+        const years = Array.from(groups.keys()).filter(k => k !== unknownKey).sort();
+        if (opSortDir === "desc") years.reverse();
+        const orderedKeys = opSortDir === "asc"
+          ? [...years, ...(groups.has(unknownKey) ? [unknownKey] : [])]
+          : [...(groups.has(unknownKey) ? [unknownKey] : []), ...years];
+
+        headerText = q
+          ? `搜索结果（共 ${matches.length} 名，按年份${opSortDir === "asc" ? "升序" : "降序"}）`
+          : `干员列表（共 ${matches.length} 名${unownedOnly ? " · 仅未拥有" : ""} · ${opSortDir === "asc" ? "2019 → 今年" : "今年 → 2019"}）`;
+
+        bodyHtml = orderedKeys.map(k => {
+          const label = k === unknownKey ? "新实装 / 待收录" : `${k} 年`;
+          const rows = groups.get(k).sort((a, b) => {
+            if (a.releaseYm !== b.releaseYm) {
+              return opSortDir === "asc"
+                ? (a.releaseYm || "").localeCompare(b.releaseYm || "")
+                : (b.releaseYm || "").localeCompare(a.releaseYm || "");
+            }
+            return (b.star - a.star) || (a.profOrder - b.profOrder) || a.id.localeCompare(b.id);
+          });
+          return `<div class="dropdown-group-title">${label}（${rows.length}）</div>` + rows.map(renderOpDropdownRow).join("");
+        }).join("");
+      } else {
+        const sorted = [...list].sort((a, b) => {
+          const starDiff = opSortDir === "asc" ? (b.star - a.star) : (a.star - b.star);
+          return starDiff || (a.profOrder - b.profOrder) || a.id.localeCompare(b.id);
+        });
+        const groups = new Map();
+        for (const op of sorted) {
+          const k = op.star;
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(op);
+        }
+        headerText = q
+          ? `搜索结果（共 ${matches.length} 名，按星级${opSortDir === "asc" ? "降序" : "升序"}）`
+          : `干员列表（共 ${matches.length} 名${unownedOnly ? " · 仅未拥有" : ""} · 未加载年份表，按星级/职业排序）`;
+
+        bodyHtml = Array.from(groups.entries())
+          .map(([star, rows]) => `<div class="dropdown-group-title">${star}★ 干员（${rows.length}）</div>` + rows.map(renderOpDropdownRow).join(""))
+          .join("");
+      }
 
       dropdown.innerHTML = `<div class="dropdown-header">${headerText}</div>` + (
         matches.length
-          ? matches.map(op => {
-              const starCls = op.star >= 6 ? "star-6" : op.star === 5 ? "star-5" : op.star === 4 ? "star-4" : "tag";
-              const statusBadge = op.owned
-                ? `<span class="badge-owned">已拥有 · 精${op.curEvolve} Lv.${op.curLevel}</span>`
-                : `<span class="badge-unowned">未拥有</span>`;
-              const addedHint = targets.some(t => t.id === op.id) ? ` <span class="tag">[已加入]</span>` : "";
-              return `
-                <div class="dropdown-item" onclick="addTarget('${op.id}')">
-                  <span><span class="${starCls}">${op.star}★</span> ${op.name} <span class="tag">${op.profession}</span>${addedHint}</span>
-                  ${statusBadge}
-                </div>`;
-            }).join("")
+          ? bodyHtml
           : `<div class="dropdown-item" style="color:var(--muted);cursor:default;">找不到符合条件的干员</div>`
       );
       dropdown.style.display = "block";

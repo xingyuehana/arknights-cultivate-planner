@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>明日方舟材料计算器</title>
+  <style>
+    :root {
+      --bg: #0e1117; --tabbar: #161b24; --tab-active: #12151c;
+      --border: #2c3445; --text: #e6edf3; --muted: #8b949e; --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100vh;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
+    }
+    .shell {
+      display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden;
+    }
+    .tab-bar {
+      display: flex; align-items: flex-end; gap: 6px;
+      height: 40px; padding: 6px 14px 0;
+      background: var(--tabbar); border-bottom: 1px solid var(--border);
+      flex-shrink: 0; user-select: none;
+    }
+    .brand {
+      font-size: 13px; font-weight: bold; color: var(--muted);
+      padding: 0 10px 8px 2px; white-space: nowrap;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .tab-btn {
+      position: relative; top: 1px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 16px 8px; font-size: 13.5px; font-weight: bold;
+      color: var(--muted); background: transparent;
+      border: 1px solid transparent; border-bottom: none;
+      border-radius: 9px 9px 0 0; cursor: pointer;
+      transition: color 0.12s, background 0.12s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.active {
+      color: var(--accent); background: var(--tab-active);
+      border-color: var(--border);
+    }
+    .frame-wrap {
+      position: relative; flex: 1; min-height: 0; width: 100%; background: var(--tab-active);
+    }
+    .tab-frame {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border: none; display: none; background: var(--tab-active);
+    }
+    .tab-frame.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="tab-bar" role="tablist" aria-label="功能切换">
+      <div class="brand">明日方舟工具箱</div>
+      <button type="button" class="tab-btn active" id="tabBtn_calculator" role="tab" aria-selected="true" onclick="switchTab('calculator')">
+        📊 材料计算器
+      </button>
+      <button type="button" class="tab-btn" id="tabBtn_missions" role="tab" aria-selected="false" onclick="switchTab('missions')">
+        🧩 模组任务聚合
+      </button>
+    </nav>
+
+    <div class="frame-wrap">
+      <iframe id="frame_calculator" class="tab-frame active" src="/calculator" title="材料计算器"></iframe>
+      <iframe id="frame_missions" class="tab-frame" data-src="/missions" title="模组任务聚合"></iframe>
+    </div>
+  </div>
+
+  <script>
+    const TAB_META = {
+      calculator: { title: "明日方舟材料计算器", hash: "#calculator" },
+      missions: { title: "模组任务同关聚合 - 明日方舟材料计算器", hash: "#missions" },
+    };
+
+    let activeTab = "calculator";
+
+    function switchTab(tabId, updateHash = true) {
+      if (!TAB_META[tabId]) tabId = "calculator";
+      activeTab = tabId;
+
+      Object.keys(TAB_META).forEach(id => {
+        const btn = document.getElementById(`tabBtn_${id}`);
+        const frame = document.getElementById(`frame_${id}`);
+        const isAct = id === tabId;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", isAct ? "true" : "false");
+        frame.classList.toggle("active", isAct);
+        if (isAct && !frame.getAttribute("src") && frame.dataset.src) {
+          frame.setAttribute("src", frame.dataset.src);
+        }
+      });
+
+      document.title = TAB_META[tabId].title;
+      if (updateHash) {
+        const targetHash = tabId === "calculator" ? "" : TAB_META[tabId].hash;
+        if (window.location.hash !== targetHash) {
+          history.replaceState(null, "", targetHash || window.location.pathname);
+        }
+      }
+    }
+
+    // 监听同源子页面发来的同步完成通知，通知另一已加载标签页自动刷新数据
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || msg.type !== "arknights_synced") return;
+
+      const targets = [
+        { id: "calculator", el: document.getElementById("frame_calculator") },
+        { id: "missions", el: document.getElementById("frame_missions") },
+      ];
+      for (const t of targets) {
+        if (!t.el || !t.el.getAttribute("src")) continue;
+        if (t.el.contentWindow === event.source) continue;
+        t.el.contentWindow.postMessage({ type: "arknights_refresh_data" }, window.location.origin);
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      const h = window.location.hash.replace(/^#/, "");
+      switchTab(h === "missions" ? "missions" : "calculator", false);
+    });
+
+    // 初始化读取 URL hash（支持 /#missions 书签与刷新保持）
+    const initHash = window.location.hash.replace(/^#/, "");
+    switchTab(initHash === "missions" ? "missions" : "calculator", false);
+  </script>
+</body>
+</html>
