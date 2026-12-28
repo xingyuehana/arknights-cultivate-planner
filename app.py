@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from flask import Flask, jsonify, render_template, request
 import fetch_skland
+import event_up
 import module_missions
 
 app = Flask(__name__)
@@ -193,6 +194,19 @@ def init_data():
     my_chars = {c["id"]: c for c in my_account.get("characters", [])}
     my_items = {item["id"]: int(item["count"]) for item in my_account.get("items", [])}
 
+    # 可选加载静态干员实装年份表（{charId: "YYYY-MM"}）；不存在则按星级/职业/ID 稳定排序
+    release_years = {}
+    ry_path = "char_release_years.json"
+    if os.path.exists(ry_path):
+        try:
+            raw_ry = load_json(ry_path)
+            if isinstance(raw_ry, dict):
+                release_years = {str(k): str(v) for k, v in raw_ry.items() if v}
+        except Exception as exc:
+            print(f"[警告] 读取 {ry_path} 失败，将改用星级/职业排序：{exc}")
+
+    prof_order = {p: idx for idx, p in enumerate(CHIP_PROFESSIONS)}
+
     operators = []
     op_map = {}
     for release_idx, (cid, cdata) in enumerate(char_table.items()):
@@ -248,13 +262,19 @@ def init_data():
         base_name = cdata["name"]
         display_name = f"{base_name} ({prof_cn})" if cid in AMIYA_ALL_IDS and prof_cn else base_name
 
+        ym = release_years.get(cid, "")
+        yr = ym[:4] if len(ym) >= 4 and ym[:4].isdigit() else ""
+
         op_info = {
             "id": cid,
             "name": display_name,
             "profession": prof_cn,
+            "profOrder": prof_order.get(prof_cn, 99),
             "rarityIdx": rarity_idx,
             "star": rarity_idx + 1,
             "releaseOrder": release_idx,
+            "releaseYm": ym,
+            "releaseYear": yr,
             "owned": is_owned,
             "maxEvolve": max_evolve,
             "maxLevels": max_levels,
@@ -271,7 +291,12 @@ def init_data():
         operators.append(op_info)
         op_map[cid] = op_info
 
-    operators.sort(key=lambda x: -x["releaseOrder"])
+    if release_years:
+        # 有年份表时默认按实装年月从早到晚，未收录干员置后
+        operators.sort(key=lambda x: (0 if x["releaseYm"] else 1, x["releaseYm"] or "9999-99", -x["star"], x["profOrder"], x["id"]))
+    else:
+        # 兜底：修复末尾 8 名干员逆序置顶问题，按星级/职业/ID 稳定排序
+        operators.sort(key=lambda x: (-x["star"], x["profOrder"], x["id"]))
 
     blue_materials = []
     for iid in used_item_ids:
@@ -341,6 +366,8 @@ def init_data():
         "char_upgrade_gold": char_upgrade_gold,
         "evolve_gold_cost": evolve_gold_cost,
         "preset_cache": {},
+        "has_release_years": bool(release_years),
+        "event_t3_drops": event_up.extract_event_t3_drops(item_table),
         "missions_data": module_missions.build_missions_data(
             uniequip_table, char_table, my_chars, op_map
         ),
@@ -686,6 +713,11 @@ def build_blue_benchmarks(scope: str) -> dict:
 
 @app.route("/")
 def index():
+    return render_template("shell.html")
+
+
+@app.route("/calculator")
+def calculator_page():
     return render_template("index.html")
 
 
@@ -699,6 +731,11 @@ def api_missions():
     return jsonify(DATA["missions_data"])
 
 
+@app.route("/api/event_up")
+def api_event_up():
+    return jsonify(event_up.detect_current_event_up(DATA["item_table"], DATA["event_t3_drops"]))
+
+
 @app.route("/api/operators")
 def api_operators():
     return jsonify({
@@ -707,6 +744,7 @@ def api_operators():
         "chipStock": DATA["chip_stock"],
         "catalystStock": DATA["catalyst_stock"],
         "hasConst": DATA["has_const"],
+        "hasReleaseYears": DATA["has_release_years"],
     })
 
 

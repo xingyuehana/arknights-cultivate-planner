@@ -76,16 +76,26 @@
     .tab-btn {
       padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: bold;
       background: var(--subcard); color: var(--muted); border: 1px solid var(--border);
-      transition: all 0.15s;
+      transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
     }
     .tab-btn:hover { color: var(--text); border-color: #4b5d7a; }
     .tab-btn.active {
       background: #142a40; color: #7dd3fc; border-color: var(--accent);
       box-shadow: 0 0 0 1px var(--accent) inset;
     }
+    .tab-count {
+      font-size: 11.5px; padding: 1px 6px; border-radius: 99px;
+      background: #232b3b; color: #cbd5e1;
+    }
+    .tab-btn.active .tab-count { background: #1e4060; color: #bae6fd; }
 
     .controls-row {
       display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+    .sub-controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+      font-size: 12.5px; color: var(--muted);
     }
     .ctrl-box {
       display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
@@ -98,28 +108,43 @@
     }
     .search-input { flex: 1; min-width: 220px; padding: 7px 11px; }
 
-    /* 关卡聚合卡片 */
-    .stage-list { display: flex; flex-direction: column; gap: 14px; }
+    /* 折叠手风琴关卡卡片 */
+    .stage-list { display: flex; flex-direction: column; gap: 10px; }
     .stage-card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 11px; overflow: hidden;
+      border-radius: 10px; overflow: hidden;
     }
     .stage-card.multi-ok { border-color: #1f6f47; }
     .stage-card.multi-warn { border-color: #9a6b16; }
     .stage-card.multi-hard { border-color: #8c2d38; }
-    .stage-card.all-checked { opacity: 0.62; }
 
     .stage-head {
+      width: 100%; text-align: left; color: inherit; font-family: inherit;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; padding: 12px 15px; background: #161b26; border-bottom: 1px solid var(--border);
+      gap: 10px; padding: 11px 15px; background: #161b26; border: none;
+      cursor: pointer; transition: background 0.12s;
     }
+    .stage-head:hover { background: #1c2332; }
+    .stage-card.expanded .stage-head { border-bottom: 1px solid var(--border); }
+
     .stage-title-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .chevron {
+      font-size: 13px; color: var(--muted); width: 14px; display: inline-block;
+      transition: transform 0.15s;
+    }
+    .stage-card.expanded .chevron { transform: rotate(90deg); color: var(--accent); }
     .stage-code {
-      font-size: 18px; font-weight: bold; color: #7dd3fc;
+      font-size: 17px; font-weight: bold; color: #7dd3fc;
       background: #13283d; border: 1px solid #224d73;
       padding: 2px 10px; border-radius: 7px; letter-spacing: 0.3px;
     }
-    .stage-name { font-size: 15px; font-weight: bold; color: var(--text); }
+    .stage-name { font-size: 14.5px; font-weight: bold; color: var(--text); }
+
+    .stage-meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 8px 15px; background: #141923; border-bottom: 1px solid #232a3a;
+      font-size: 12px; color: var(--muted);
+    }
     .stage-meta-pill {
       font-size: 11.5px; color: var(--muted);
       background: #1d2432; border: 1px solid var(--border); padding: 2px 8px; border-radius: 99px;
@@ -136,6 +161,9 @@
     .status-pill.ok { background: #143026; color: #86efac; border-color: #166534; }
     .status-pill.warn { background: #33250e; color: #fcd34d; border-color: #92400e; }
     .status-pill.hard { background: #3b1d24; color: #fca5a5; border-color: #7f1d1d; }
+
+    .stage-body { display: none; }
+    .stage-card.expanded .stage-body { display: block; }
 
     .conflict-box {
       padding: 9px 15px; border-bottom: 1px solid var(--border); font-size: 12.5px; line-height: 1.55;
@@ -159,8 +187,6 @@
     }
     .mission-row:last-child { border-bottom: none; }
     .mission-row:hover { background: #1e2432; }
-    .mission-row.is-checked { opacity: 0.48; }
-    .mission-row.is-checked .mission-desc { text-decoration: line-through; }
 
     .chk-wrap { padding-top: 2px; }
     .chk-wrap input[type="checkbox"] {
@@ -168,7 +194,7 @@
     }
     .mission-body { flex: 1; min-width: 0; }
     .mission-head {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 5px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 6px;
     }
     .star-6 { color: #fb923c; font-weight: bold; font-size: 13px; }
     .star-5 { color: #facc15; font-weight: bold; font-size: 13px; }
@@ -192,9 +218,36 @@
       font-size: 11.5px; font-weight: bold; padding: 1px 7px; border-radius: 5px;
       background: #064e3b; color: #6ee7b7; border: 1px solid #10b981;
     }
+    .cat-pill-c {
+      font-size: 11px; padding: 1px 6px; border-radius: 4px;
+      background: #132a40; color: #7dd3fc; border: 1px solid #1d4e78;
+    }
+    .cat-pill-d {
+      font-size: 11px; padding: 1px 6px; border-radius: 4px;
+      background: #33250e; color: #fde68a; border: 1px solid #92400e;
+    }
 
-    .mission-desc { font-size: 13.5px; line-height: 1.45; margin-bottom: 6px; color: var(--text); }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .slot-box {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 7px 10px; border-radius: 7px; margin-bottom: 6px;
+      background: #141a24; border: 1px solid #283246;
+    }
+    .slot-box.is-done { opacity: 0.55; }
+    .slot-box.is-done .mission-desc { text-decoration: line-through; }
+    .slot-box input[type="checkbox"] {
+      width: 16px; height: 16px; accent-color: var(--ok); cursor: pointer; margin-top: 2px; flex-shrink: 0;
+    }
+    .slot-content { flex: 1; min-width: 0; }
+    .slot-label-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px;
+    }
+    .slot-label {
+      font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 4px;
+    }
+    .slot-label.left { background: #16293d; color: #7dd3fc; border: 1px solid #215178; }
+    .slot-label.right { background: #2d1f3e; color: #d8b4fe; border: 1px solid #5e3b8a; }
+    .mission-desc { font-size: 13.2px; line-height: 1.45; color: var(--text); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
     .c-tag {
       font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid transparent;
     }
@@ -203,32 +256,18 @@
     .c-tag.info { background: #132a40; color: #7dd3fc; border-color: #1d4e78; }
     .c-tag.muted { background: #1b202b; color: var(--muted); border-color: #30394a; }
 
-    .paired-generic {
-      display: flex; align-items: flex-start; gap: 8px;
-      background: var(--subcard); border: 1px solid #262f40; border-radius: 7px;
-      padding: 6px 9px; font-size: 12.2px; color: var(--muted); margin-top: 4px;
-    }
-    .paired-generic input[type="checkbox"] {
-      width: 15px; height: 15px; accent-color: var(--ok); cursor: pointer; margin-top: 1px;
-    }
-    .paired-generic.is-checked .paired-desc { text-decoration: line-through; opacity: 0.6; }
-    .paired-label {
-      font-size: 11px; color: #7dd3fc; font-weight: bold; white-space: nowrap; flex-shrink: 0;
-    }
-
-    /* 通用累计任务网格 */
-    .generic-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 11px;
+    /* C 类 / B 类卡片网格 */
+    .card-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 11px;
     }
     @media (max-width: 520px) {
-      .generic-grid { grid-template-columns: 1fr; }
+      .card-grid { grid-template-columns: 1fr; }
     }
-    .generic-card {
+    .module-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 13px; display: flex; gap: 10px; align-items: flex-start;
+      padding: 12px 13px; display: flex; flex-direction: column; gap: 6px;
     }
-    .generic-card.is-checked { opacity: 0.5; }
-    .generic-card.is-checked .mission-desc { text-decoration: line-through; }
+    .module-card.is-b { border-color: #1f6f47; }
 
     .empty-msg {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
@@ -240,11 +279,11 @@
   <div class="top-header">
     <div class="title-group">
       <h1>🧩 模组任务同关聚合</h1>
-      <div class="subtitle">排除已解锁（level ≥ 1）模组，将指定关卡任务按关卡分组并实时检测同场条件冲突；勾选进度暂存于本机浏览器。</div>
+      <div class="subtitle">按 A / B / C / D 四态实时分流：已开模组（A）排除；双任务已勾（B）移出计算；仅差左侧通用任务（C）独立提醒；指定关卡未完成（D）参与关卡聚合与冲突检测。</div>
     </div>
     <div class="header-actions">
       <span class="sync-status" id="syncStatus"></span>
-      <a href="/" class="btn btn-back">← 返回材料计算器</a>
+      <a href="/" id="btnBackHome" class="btn btn-back" style="display:none;">← 返回材料计算器</a>
       <button class="btn btn-sync" id="btnQuickSync" onclick="quickSync()">🔄 一键同步森空岛</button>
     </div>
   </div>
@@ -258,8 +297,15 @@
 
   <div class="panel">
     <div class="view-tabs">
-      <button class="tab-btn active" id="tabStage" onclick="setView('stage')">🗺️ 按关卡聚合（指定关卡任务）</button>
-      <button class="tab-btn" id="tabGeneric" onclick="setView('generic')">📋 通用累计任务一览</button>
+      <button class="tab-btn active" id="tabStage" onclick="setView('stage')">
+        🗺️ 按关卡聚合（D 类） <span class="tab-count" id="cntTabD">0</span>
+      </button>
+      <button class="tab-btn" id="tabGeneric" onclick="setView('generic')">
+        📋 仅差通用任务（C 类） <span class="tab-count" id="cntTabC">0</span>
+      </button>
+      <button class="tab-btn" id="tabPending" onclick="setView('pending')">
+        ✅ 待解锁·缺模组块（B 类） <span class="tab-count" id="cntTabB">0</span>
+      </button>
     </div>
 
     <div class="controls-row">
@@ -290,13 +336,19 @@
         <label><input type="checkbox" id="chkOnlyNoHard" /><span>只看无硬冲突</span></label>
       </div>
 
-      <div class="ctrl-box">
-        <label><input type="checkbox" id="chkHideChecked" /><span>隐藏已勾选</span></label>
-      </div>
-
       <input type="text" class="search-input" id="searchInput" placeholder="搜索干员名、关卡号（如 3-4 / S2-3 / MN-2）、模组或任务关键字..." autocomplete="off" />
 
+      <button class="btn btn-ghost btn-sm" id="btnExpandAll" onclick="expandAllStages()">全部展开</button>
+      <button class="btn btn-ghost btn-sm" id="btnCollapseAll" onclick="collapseAllStages()">全部收起</button>
       <button class="btn btn-ghost btn-sm" onclick="clearAllChecks()">清除全部暂存勾选</button>
+    </div>
+
+    <div class="sub-controls-row" id="genericSubBar" style="display:none;">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);">
+        <input type="checkbox" id="chkIncludeDGeneric" />
+        <span>同时显示 D 类尚未勾选的通用任务</span>
+      </label>
+      <span>默认仅展示「指定关卡任务（右）已勾、仅差通用任务（左）」的 C 类模组。</span>
     </div>
   </div>
 
@@ -311,7 +363,7 @@
     const PREF_VIEW_KEY = "arknights_missions_view_v1";
     const PREF_ONLY_MULTI_KEY = "arknights_missions_only_multi_v1";
     const PREF_ONLY_NO_HARD_KEY = "arknights_missions_only_no_hard_v1";
-    const PREF_HIDE_CHECKED_KEY = "arknights_missions_hide_checked_v1";
+    const PREF_INCLUDE_D_GENERIC_KEY = "arknights_missions_include_d_generic_v1";
 
     const PROF_MAP_TC = {
       PIONEER: "先锋", WARRIOR: "近卫", TANK: "重装", SNIPER: "狙击",
@@ -319,16 +371,24 @@
     };
     const POS_MAP_TC = { MELEE: "近战位", RANGED: "远程位" };
 
+    // 仅在独立直接访问 /missions 时显示返回主页按钮，在 shell.html iframe 内隐藏
+    if (window.self === window.top) {
+      document.getElementById("btnBackHome").style.display = "inline-flex";
+    }
+
     let payload = null;
     let checks = loadChecks();
+    let expandedStages = new Set(); // 维护已展开的手风琴关卡，勾选时保持展开不收起
+    let lastVisibleStageIds = [];
+
     let activeView = localStorage.getItem(PREF_VIEW_KEY) || "stage";
-    if (activeView !== "stage" && activeView !== "generic") activeView = "stage";
+    if (!["stage", "generic", "pending"].includes(activeView)) activeView = "stage";
 
     const selScope = document.getElementById("selScope");
     const selSort = document.getElementById("selSort");
     const chkOnlyMulti = document.getElementById("chkOnlyMulti");
     const chkOnlyNoHard = document.getElementById("chkOnlyNoHard");
-    const chkHideChecked = document.getElementById("chkHideChecked");
+    const chkIncludeDGeneric = document.getElementById("chkIncludeDGeneric");
     const searchInput = document.getElementById("searchInput");
     const syncStatus = document.getElementById("syncStatus");
     const btnQuickSync = document.getElementById("btnQuickSync");
@@ -337,14 +397,13 @@
     const statsGrid = document.getElementById("statsGrid");
     const contentContainer = document.getElementById("contentContainer");
 
-    // 默认范围固定为 ready（已拥有且达解锁门槛）
     const savedScope = localStorage.getItem(PREF_SCOPE_KEY);
     selScope.value = ["ready", "owned", "all"].includes(savedScope) ? savedScope : "ready";
     const savedSort = localStorage.getItem(PREF_SORT_KEY);
     if (["count", "conflict_free", "ap", "code"].includes(savedSort)) selSort.value = savedSort;
     chkOnlyMulti.checked = localStorage.getItem(PREF_ONLY_MULTI_KEY) === "1";
     chkOnlyNoHard.checked = localStorage.getItem(PREF_ONLY_NO_HARD_KEY) === "1";
-    chkHideChecked.checked = localStorage.getItem(PREF_HIDE_CHECKED_KEY) === "1";
+    chkIncludeDGeneric.checked = localStorage.getItem(PREF_INCLUDE_D_GENERIC_KEY) === "1";
 
     function loadChecks() {
       try {
@@ -376,6 +435,15 @@
       return Boolean(missionId && checks[missionId]);
     }
 
+    // A 类（level >= 1）已由后端排除；对未开模组做 B / C / D 实时分流
+    function classifyModule(m) {
+      const gmDone = !m.genericMission || isChecked(m.genericMission.id);
+      const smDone = !m.stageMission || isChecked(m.stageMission.id);
+      if (gmDone && smDone) return "B"; // 双任务完成待解锁（缺模组块）
+      if (!gmDone && smDone) return "C"; // 仅差通用任务（左）
+      return "D"; // 指定关卡任务（右）未完成
+    }
+
     function toggleCheck(missionId, checked) {
       if (!missionId) return;
       if (checked) {
@@ -384,6 +452,30 @@
         delete checks[missionId];
       }
       saveChecks();
+      render();
+    }
+
+    function toggleStageExpand(stageId) {
+      if (expandedStages.has(stageId)) {
+        expandedStages.delete(stageId);
+      } else {
+        expandedStages.add(stageId);
+      }
+      const card = document.querySelector(`.stage-card[data-stage-id="${CSS.escape(stageId)}"]`);
+      if (card) {
+        card.classList.toggle("expanded", expandedStages.has(stageId));
+      } else {
+        render();
+      }
+    }
+
+    function expandAllStages() {
+      for (const sid of lastVisibleStageIds) expandedStages.add(sid);
+      render();
+    }
+
+    function collapseAllStages() {
+      expandedStages.clear();
       render();
     }
 
@@ -439,13 +531,16 @@
         const data = await res.json();
         if (!res.ok || !data.ok) {
           syncStatus.style.color = "var(--danger)";
-          syncStatus.textContent = `同步失败：${data.error || "请回主页更新凭证"}`;
+          syncStatus.textContent = `同步失败：${data.error || "请回计算器页更新凭证"}`;
           return;
         }
         await loadMissions();
         const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
         syncStatus.style.color = "var(--ok)";
         syncStatus.textContent = `✅ ${now} 同步完成，已自动更新未解锁模组清单`;
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "arknights_synced" }, window.location.origin);
+        }
       } catch (err) {
         syncStatus.style.color = "var(--danger)";
         syncStatus.textContent = `同步连接失败：${err.message}`;
@@ -453,6 +548,14 @@
         btnQuickSync.disabled = false;
       }
     }
+
+    // 响应外壳转发的跨标签同步刷新通知
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data && event.data.type === "arknights_refresh_data") {
+        loadMissions();
+      }
+    });
 
     function setView(view) {
       activeView = view;
@@ -464,10 +567,14 @@
     function syncViewUI() {
       document.getElementById("tabStage").classList.toggle("active", activeView === "stage");
       document.getElementById("tabGeneric").classList.toggle("active", activeView === "generic");
+      document.getElementById("tabPending").classList.toggle("active", activeView === "pending");
       const isStage = activeView === "stage";
       document.getElementById("sortBox").style.display = isStage ? "inline-flex" : "none";
       document.getElementById("multiBox").style.display = isStage ? "inline-flex" : "none";
       document.getElementById("noHardBox").style.display = isStage ? "inline-flex" : "none";
+      document.getElementById("btnExpandAll").style.display = isStage ? "inline-flex" : "none";
+      document.getElementById("btnCollapseAll").style.display = isStage ? "inline-flex" : "none";
+      document.getElementById("genericSubBar").style.display = activeView === "generic" ? "flex" : "none";
     }
 
     selScope.addEventListener("change", () => {
@@ -486,8 +593,8 @@
       localStorage.setItem(PREF_ONLY_NO_HARD_KEY, chkOnlyNoHard.checked ? "1" : "0");
       render();
     });
-    chkHideChecked.addEventListener("change", () => {
-      localStorage.setItem(PREF_HIDE_CHECKED_KEY, chkHideChecked.checked ? "1" : "0");
+    chkIncludeDGeneric.addEventListener("change", () => {
+      localStorage.setItem(PREF_INCLUDE_D_GENERIC_KEY, chkIncludeDGeneric.checked ? "1" : "0");
       render();
     });
     searchInput.addEventListener("input", render);
@@ -504,15 +611,9 @@
 
         const st = m.stageMission ? (stageMeta[m.stageMission.jumpStageId] || {}) : {};
         const haystack = [
-          m.opName,
-          m.equipName,
-          m.equipCode,
-          m.professionName,
-          st.code,
-          st.name,
-          st.eventLabel,
-          m.stageMission?.desc,
-          m.genericMission?.desc,
+          m.opName, m.equipName, m.equipCode, m.professionName,
+          st.code, st.name, st.eventLabel,
+          m.stageMission?.desc, m.genericMission?.desc,
         ].join(" ").toLowerCase();
         return haystack.includes(q);
       });
@@ -533,7 +634,6 @@
       const uniqueOps = Array.from(uniqueOpMap.values());
       const uniqueOpCount = uniqueOps.length;
 
-      // 同一干员有多个未解锁模组任务于同关
       if (activeItems.length > uniqueOpCount) {
         const seen = new Map();
         for (const m of activeItems) {
@@ -542,7 +642,7 @@
         for (const [cid, cnt] of seen.entries()) {
           if (cnt > 1) {
             const name = uniqueOpMap.get(cid).opName;
-            info.push(`「${name}」有 ${cnt} 个模组任务都在本关，但实战需注意同一干员仅能装备单一模组。`);
+            info.push(`「${name}」有 ${cnt} 个模组任务都在本关，实战需注意同一干员仅能装备单一模组。`);
           }
         }
       }
@@ -551,7 +651,7 @@
         return { uniqueOpCount, hard, warn, info };
       }
 
-      // 1. 单人／人数上限／部署上限
+      // 1. 单人 / 人数上限 / 部署上限
       const soloOps = uniqueOps.filter(m => m.stageMission.constraints.soloOnly);
       if (soloOps.length > 0) {
         const names = soloOps.map(m => m.opName).join("、");
@@ -582,7 +682,7 @@
         }
       }
 
-      // 2. 两两配对冲突（同角色异形态、禁职业、限职业、限站位、限星级、首发部署）
+      // 2. 两两配对冲突
       for (let i = 0; i < uniqueOps.length; i++) {
         for (let j = i + 1; j < uniqueOps.length; j++) {
           const A = uniqueOps[i];
@@ -594,14 +694,12 @@
             hard.push(`同角互斥：${A.opName} 与 ${B.opName} 为同角色不同形态，无法同时编入一队。`);
             continue;
           }
-
           if (cA.forbidOtherProfs.includes(B.profession)) {
             hard.push(`禁职业冲突：${A.opName} 禁其他${PROF_MAP_TC[B.profession] || B.profession}，与 ${B.opName} 冲突。`);
           }
           if (cB.forbidOtherProfs.includes(A.profession)) {
             hard.push(`禁职业冲突：${B.opName} 禁其他${PROF_MAP_TC[A.profession] || A.profession}，与 ${A.opName} 冲突。`);
           }
-
           if (cA.allowOtherProfs.length > 0 && !cA.allowOtherProfs.includes(B.profession)) {
             const allowTxt = cA.allowOtherProfs.map(p => PROF_MAP_TC[p] || p).join("／");
             hard.push(`限职业冲突：${A.opName} 要求其他队员限${allowTxt}，与 ${B.opName}（${B.professionName}）冲突。`);
@@ -610,28 +708,25 @@
             const allowTxt = cB.allowOtherProfs.map(p => PROF_MAP_TC[p] || p).join("／");
             hard.push(`限职业冲突：${B.opName} 要求其他队员限${allowTxt}，与 ${A.opName}（${A.professionName}）冲突。`);
           }
-
           if (cA.allowOtherPos && B.position && B.position !== cA.allowOtherPos) {
             hard.push(`限站位冲突：${A.opName} 要求其他队员限${POS_MAP_TC[cA.allowOtherPos] || cA.allowOtherPos}，与 ${B.opName}（${B.positionName}）冲突。`);
           }
           if (cB.allowOtherPos && A.position && A.position !== cB.allowOtherPos) {
             hard.push(`限站位冲突：${B.opName} 要求其他队员限${POS_MAP_TC[cB.allowOtherPos] || cB.allowOtherPos}，与 ${A.opName}（${A.positionName}）冲突。`);
           }
-
           if (cA.allowOtherStar && B.star !== cA.allowOtherStar) {
             hard.push(`限星级冲突：${A.opName} 要求其他队员限 ${cA.allowOtherStar}★，与 ${B.opName}（${B.star}★）冲突。`);
           }
           if (cB.allowOtherStar && A.star !== cB.allowOtherStar) {
             hard.push(`限星级冲突：${B.opName} 要求其他队员限 ${cB.allowOtherStar}★，与 ${A.opName}（${A.star}★）冲突。`);
           }
-
           if (cA.firstDeploy && cB.firstDeploy) {
             hard.push(`首发冲突：${A.opName} 与 ${B.opName} 皆要求第一位部署。`);
           }
         }
       }
 
-      // 3. 软冲突（操作／节奏／资源竞争）
+      // 3. 软冲突
       const specKillOps = uniqueOps.filter(m => m.stageMission.constraints.specificEnemyKill);
       const anyKillOps = uniqueOps.filter(m => m.stageMission.constraints.needsKill);
       if (specKillOps.length >= 2) {
@@ -639,12 +734,10 @@
       } else if (anyKillOps.length >= 2) {
         warn.push(`击杀数分配：${anyKillOps.map(m => m.opName).join("、")} 皆有击杀要求，注意尾刀分配。`);
       }
-
       const dmgOps = uniqueOps.filter(m => m.stageMission.constraints.needsDamage);
       if (dmgOps.length >= 2) {
         warn.push(`伤害／爆发竞争：${dmgOps.map(m => m.opName).join("、")} 皆要求造成足量伤害或元素爆发。`);
       }
-
       const skillOps = uniqueOps.filter(m => m.stageMission.constraints.needsSkill);
       if (skillOps.length >= 2) {
         warn.push(`开技节奏注意：${skillOps.map(m => m.opName).join("、")} 皆需开技次数，必要时稍微拖波次。`);
@@ -660,52 +753,47 @@
       ).join("")}</div>`;
     }
 
-    function renderStats(filtered, stageGroups) {
+    function renderStats(listB, listC, listD, stageGroups) {
       const st = payload.stats || {};
       const multiCount = stageGroups.filter(g => g.analysis.uniqueOpCount >= 2).length;
       const multiCleanCount = stageGroups.filter(g => g.analysis.uniqueOpCount >= 2 && g.analysis.hard.length === 0).length;
-      const checkedCount = Object.keys(checks).length;
+
+      document.getElementById("cntTabD").textContent = listD.length;
+      document.getElementById("cntTabC").textContent = listC.length;
+      document.getElementById("cntTabB").textContent = listB.length;
 
       statsGrid.innerHTML = `
         <div class="stat-card">
-          <div class="stat-label">总任务模组数</div>
-          <div class="stat-val">${st.totalMissionModules ?? 0}</div>
+          <div class="stat-label">A. 已开模组（已排除）</div>
+          <div class="stat-val ok">${st.unlocked ?? 0} <span style="font-size:12px;color:var(--muted);">/ ${st.totalMissionModules ?? 0}</span></div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">已解锁（已排除）</div>
-          <div class="stat-val ok">${st.unlocked ?? 0}</div>
+          <div class="stat-label">B. 双任务完成待解锁</div>
+          <div class="stat-val ok">${listB.length}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">可立即解（已达门槛）</div>
-          <div class="stat-val accent">${st.ready ?? 0}</div>
+          <div class="stat-label">C. 仅差通用任务（左）</div>
+          <div class="stat-val accent">${listC.length}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">未达等级／精二</div>
-          <div class="stat-val warn">${st.underLevel ?? 0}</div>
+          <div class="stat-label">D. 关卡待解（右未勾）</div>
+          <div class="stat-val purple">${listD.length}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">未拥有干员模组</div>
-          <div class="stat-val danger">${st.unowned ?? 0}</div>
+          <div class="stat-label">可同刷多干员关卡</div>
+          <div class="stat-val ok">${multiCount} <span style="font-size:12px;color:var(--muted);">(${multiCleanCount} 无硬冲)</span></div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">当前符合模组数</div>
-          <div class="stat-val purple">${filtered.length}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">多干员同关（可同刷）</div>
-          <div class="stat-val ok">${multiCount} <span style="font-size:13px;color:var(--muted);">(${multiCleanCount} 无硬冲)</span></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">本机暂存已勾选</div>
-          <div class="stat-val accent">${checkedCount}</div>
+          <div class="stat-label">全图鉴未达门槛 / 未拥有</div>
+          <div class="stat-val warn">${st.underLevel ?? 0} <span style="font-size:12px;color:var(--muted);">/ ${st.unowned ?? 0}</span></div>
         </div>
       `;
     }
 
-    function buildStageGroups(filtered) {
+    function buildStageGroups(listD) {
       const stageMeta = payload.stageMeta || {};
       const map = new Map();
-      for (const m of filtered) {
+      for (const m of listD) {
         if (!m.stageMission) continue;
         const sid = m.stageMission.jumpStageId;
         if (!map.has(sid)) {
@@ -718,28 +806,46 @@
         map.get(sid).items.push(m);
       }
 
+      const activeIds = new Set(map.keys());
+      // 仅清理已完全归零移出的关卡 ID，保留仍存在干员的展开状态
+      for (const sid of Array.from(expandedStages)) {
+        if (!activeIds.has(sid)) expandedStages.delete(sid);
+      }
+
       const groups = [];
       for (const g of map.values()) {
-        const activeItems = g.items.filter(m => !isChecked(m.stageMission.id));
-        const analysis = analyzeStageConflicts(activeItems);
         groups.push({
           ...g,
-          activeItems,
-          checkedCount: g.items.length - activeItems.length,
-          analysis,
+          analysis: analyzeStageConflicts(g.items),
         });
       }
       return groups;
     }
 
+    function renderMissionSlotBox(mission, side, isDone) {
+      if (!mission) return "";
+      const labelCls = side === "left" ? "left" : "right";
+      const labelTxt = side === "left" ? "通用任务（左）" : "指定关卡任务（右）";
+      return `
+        <div class="slot-box ${isDone ? "is-done" : ""}">
+          <input type="checkbox" ${isDone ? "checked" : ""} onchange="toggleCheck('${esc(mission.id)}', this.checked)" />
+          <div class="slot-content">
+            <div class="slot-label-row">
+              <span class="slot-label ${labelCls}">${labelTxt}</span>
+              ${isDone ? `<span class="c-tag muted">已勾选</span>` : ""}
+            </div>
+            <div class="mission-desc">${esc(mission.desc)}</div>
+            ${renderTags(mission.constraints.tags)}
+          </div>
+        </div>`;
+    }
+
     function renderStageView(allGroups) {
       const onlyMulti = chkOnlyMulti.checked;
       const onlyNoHard = chkOnlyNoHard.checked;
-      const hideChecked = chkHideChecked.checked;
       const sortKey = selSort.value;
 
       let groups = allGroups.filter(g => {
-        if (hideChecked && g.activeItems.length === 0) return false;
         if (onlyMulti && g.analysis.uniqueOpCount < 2) return false;
         if (onlyNoHard && g.analysis.hard.length > 0) return false;
         return true;
@@ -765,10 +871,7 @@
             || (a.analysis.hard.length - b.analysis.hard.length)
             || codeCmp;
         }
-        if (sortKey === "code") {
-          return codeCmp;
-        }
-        // 默认：同关未勾选干员数最多 -> 硬冲突少 -> 软冲突少 -> 理智低 -> 关卡号
+        if (sortKey === "code") return codeCmp;
         return (b.analysis.uniqueOpCount - a.analysis.uniqueOpCount)
           || (a.analysis.hard.length - b.analysis.hard.length)
           || (a.analysis.warn.length - b.analysis.warn.length)
@@ -776,50 +879,49 @@
           || codeCmp;
       });
 
+      lastVisibleStageIds = groups.map(g => g.stageId);
+
       if (!groups.length) {
-        contentContainer.innerHTML = `<div class="empty-msg">没有符合当前筛选条件的关卡任务。可放宽范围或取消「只看多干员同关／无硬冲突」。</div>`;
+        contentContainer.innerHTML = `<div class="empty-msg">当前筛选条件下没有 D 类待解关卡任务。可切换查看「C 类仅差通用任务」或「B 类待解锁」。</div>`;
         return;
       }
 
       contentContainer.innerHTML = `<div class="stage-list">${groups.map(g => {
         const m = g.meta;
         const a = g.analysis;
-        const allDone = g.activeItems.length === 0;
+        const isExp = expandedStages.has(g.stageId);
+
         let cardCls = "";
         let statusBadge = "";
-
-        if (allDone) {
-          cardCls = "all-checked";
-          statusBadge = `<span class="status-pill ok">✓ 本关暂存全勾</span>`;
-        } else if (a.uniqueOpCount >= 2) {
+        if (a.uniqueOpCount >= 2) {
           if (a.hard.length > 0) {
             cardCls = "multi-hard";
-            statusBadge = `<span class="status-pill hard">⛔ 硬冲突 (${a.hard.length}) · 需分批</span>`;
+            statusBadge = `<span class="status-pill hard">⛔ 硬冲突 (${a.hard.length})</span>`;
           } else if (a.warn.length > 0) {
             cardCls = "multi-warn";
-            statusBadge = `<span class="status-pill warn">⚠️ 可同解但留意 (${a.warn.length})</span>`;
+            statusBadge = `<span class="status-pill warn">⚠️ 注意 (${a.warn.length})</span>`;
           } else {
             cardCls = "multi-ok";
-            statusBadge = `<span class="status-pill ok">✅ 可一趟同解</span>`;
+            statusBadge = `<span class="status-pill ok">✅ 无冲突</span>`;
           }
+        } else {
+          statusBadge = `<span class="status-pill count-single">无冲突</span>`;
         }
 
         const countBadge = a.uniqueOpCount >= 2
-          ? `<span class="status-pill count-multi">${a.uniqueOpCount} 名干员待解</span>`
-          : `<span class="status-pill count-single">${a.uniqueOpCount} 名待解${g.checkedCount ? ` · 已勾 ${g.checkedCount}` : ""}</span>`;
+          ? `<span class="status-pill count-multi">${a.uniqueOpCount} 名待解</span>`
+          : `<span class="status-pill count-single">${a.uniqueOpCount} 名待解</span>`;
 
-        const apPill = m.apCost !== null && m.apCost !== undefined
-          ? `<span class="stage-meta-pill ap">理智 ${m.apCost}</span>`
-          : "";
-        const typePill = m.eventLabel
-          ? `<span class="stage-meta-pill">${esc(m.eventLabel)}</span>`
-          : (m.stageTypeLabel ? `<span class="stage-meta-pill">${esc(m.stageTypeLabel)}</span>` : "");
-        const envPill = m.hasNormalEnv
-          ? `<span class="stage-meta-pill">标准实战环境</span>`
-          : "";
+        // 展开后的附加元信息（理智消耗、活动类型、标准实战环境）
+        const metaParts = [];
+        if (m.apCost !== null && m.apCost !== undefined) metaParts.push(`<span class="stage-meta-pill ap">理智 ${m.apCost}</span>`);
+        if (m.eventLabel) metaParts.push(`<span class="stage-meta-pill">${esc(m.eventLabel)}</span>`);
+        else if (m.stageTypeLabel) metaParts.push(`<span class="stage-meta-pill">${esc(m.stageTypeLabel)}</span>`);
+        if (m.hasNormalEnv) metaParts.push(`<span class="stage-meta-pill">标准实战环境</span>`);
+        const metaStripHtml = metaParts.length ? `<div class="stage-meta-strip">${metaParts.join("")}</div>` : "";
 
         let conflictHtml = "";
-        if (!allDone && (a.hard.length || a.warn.length || a.info.length)) {
+        if (a.hard.length || a.warn.length || a.info.length) {
           const bgCls = a.hard.length ? "hard-bg" : (a.warn.length ? "warn-bg" : "");
           const lines = [
             ...a.hard.map(t => `<div class="conflict-item"><span class="cf-tag hard">硬冲</span><span>${esc(t)}</span></div>`),
@@ -829,119 +931,122 @@
           conflictHtml = `<div class="conflict-box ${bgCls}">${lines}</div>`;
         }
 
-        const displayItems = hideChecked ? g.activeItems : [...g.items].sort((x, y) => {
-          const cx = isChecked(x.stageMission.id) ? 1 : 0;
-          const cy = isChecked(y.stageMission.id) ? 1 : 0;
-          return (cx - cy) || (y.star - x.star) || naturalCompare(x.opName, y.opName);
-        });
+        const rowsHtml = [...g.items]
+          .sort((x, y) => (y.star - x.star) || naturalCompare(x.opName, y.opName))
+          .map(item => {
+            const sm = item.stageMission;
+            const gm = item.genericMission;
+            const smDone = isChecked(sm.id);
+            const gmDone = gm ? isChecked(gm.id) : true;
+            const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
+            const favorTag = item.unlockFavorLv1 > 0
+              ? `<span class="c-tag warn">1 级信赖门槛 ${item.unlockFavorLv1}</span>`
+              : "";
 
-        const rowsHtml = displayItems.map(item => {
-          const sm = item.stageMission;
-          const gm = item.genericMission;
-          const smChk = isChecked(sm.id);
-          const gmChk = gm ? isChecked(gm.id) : false;
-          const bothChk = smChk && gmChk;
-          const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
-          const favorTag = item.unlockFavorLv1 > 0
-            ? `<span class="c-tag warn">1 级信赖门槛 ${item.unlockFavorLv1}</span>`
-            : "";
-
-          const pairedHtml = gm ? `
-            <div class="paired-generic ${gmChk ? "is-checked" : ""}">
-              <input type="checkbox" ${gmChk ? "checked" : ""} onchange="toggleCheck('${esc(gm.id)}', this.checked)" />
-              <span class="paired-label">搭配累计</span>
-              <span class="paired-desc">${esc(gm.desc)}</span>
-            </div>` : "";
-
-          return `
-            <div class="mission-row ${smChk ? "is-checked" : ""}">
-              <div class="chk-wrap">
-                <input type="checkbox" ${smChk ? "checked" : ""} onchange="toggleCheck('${esc(sm.id)}', this.checked)" />
-              </div>
-              <div class="mission-body">
-                <div class="mission-head">
-                  <span class="${starCls}">${item.star}★</span>
-                  <span class="op-name">${esc(item.opName)}</span>
-                  <span class="mod-pill">${esc(item.equipCode || "MOD")} · ${esc(item.equipName)}</span>
-                  <span class="prof-pill">${esc(item.professionName)} · ${esc(item.positionName)}</span>
-                  <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
-                  ${bothChk ? `<span class="unlock-ready-pill">✅ 两项已勾，可回游戏解锁</span>` : ""}
-                  ${favorTag}
+            return `
+              <div class="mission-row">
+                <div class="mission-body">
+                  <div class="mission-head">
+                    <span class="${starCls}">${item.star}★</span>
+                    <span class="op-name">${esc(item.opName)}</span>
+                    <span class="mod-pill">${esc(item.equipCode || "MOD")} · ${esc(item.equipName)}</span>
+                    <span class="prof-pill">${esc(item.professionName)} · ${esc(item.positionName)}</span>
+                    <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
+                    ${favorTag}
+                  </div>
+                  ${renderMissionSlotBox(gm, "left", gmDone)}
+                  ${renderMissionSlotBox(sm, "right", smDone)}
                 </div>
-                <div class="mission-desc">${esc(sm.desc)}</div>
-                ${renderTags(sm.constraints.tags)}
-                ${pairedHtml}
-              </div>
-            </div>`;
-        }).join("");
+              </div>`;
+          }).join("");
 
         return `
-          <div class="stage-card ${cardCls}">
-            <div class="stage-head">
+          <div class="stage-card ${cardCls} ${isExp ? "expanded" : ""}" data-stage-id="${esc(g.stageId)}">
+            <button type="button" class="stage-head" onclick="toggleStageExpand('${esc(g.stageId)}')">
               <div class="stage-title-wrap">
+                <span class="chevron">▸</span>
                 <span class="stage-code">${esc(m.code)}</span>
                 ${m.name ? `<span class="stage-name">${esc(m.name)}</span>` : ""}
-                ${typePill}
-                ${apPill}
-                ${envPill}
               </div>
               <div class="stage-badges">
                 ${countBadge}
                 ${statusBadge}
               </div>
+            </button>
+            <div class="stage-body">
+              ${metaStripHtml}
+              ${conflictHtml}
+              <div class="mission-rows">${rowsHtml}</div>
             </div>
-            ${conflictHtml}
-            <div class="mission-rows">${rowsHtml}</div>
           </div>`;
       }).join("")}</div>`;
     }
 
-    function renderGenericView(filtered) {
-      const hideChecked = chkHideChecked.checked;
-      let list = filtered.filter(m => m.genericMission);
-      if (hideChecked) {
-        list = list.filter(m => !isChecked(m.genericMission.id));
+    function renderGenericOnlyView(listC, listD) {
+      const includeD = chkIncludeDGeneric.checked;
+      let entries = listC.map(item => ({ item, cls: "C" }));
+      if (includeD) {
+        for (const item of listD) {
+          if (item.genericMission && !isChecked(item.genericMission.id)) {
+            entries.push({ item, cls: "D" });
+          }
+        }
       }
-      list.sort((a, b) => {
-        const ca = isChecked(a.genericMission.id) ? 1 : 0;
-        const cb = isChecked(b.genericMission.id) ? 1 : 0;
-        const ra = a.readiness === "ready" ? 0 : (a.readiness === "under_level" ? 1 : 2);
-        const rb = b.readiness === "ready" ? 0 : (b.readiness === "under_level" ? 1 : 2);
-        const ba = a.genericMission.constraints.battleCount || 0;
-        const bb = b.genericMission.constraints.battleCount || 0;
-        return (ca - cb) || (ra - rb) || (bb - ba) || (b.star - a.star) || naturalCompare(a.opName, b.opName);
+
+      entries.sort((a, b) => {
+        if (a.cls !== b.cls) return a.cls === "C" ? -1 : 1; // C 类置顶
+        const ra = a.item.readiness === "ready" ? 0 : (a.item.readiness === "under_level" ? 1 : 2);
+        const rb = b.item.readiness === "ready" ? 0 : (b.item.readiness === "under_level" ? 1 : 2);
+        return (ra - rb) || (b.item.star - a.item.star) || naturalCompare(a.item.opName, b.item.opName);
       });
 
-      if (!list.length) {
-        contentContainer.innerHTML = `<div class="empty-msg">没有符合当前筛选条件的通用累计任务。</div>`;
+      if (!entries.length) {
+        contentContainer.innerHTML = `<div class="empty-msg">当前没有仅差通用任务（左）的 C 类模组。</div>`;
         return;
       }
 
-      contentContainer.innerHTML = `<div class="generic-grid">${list.map(item => {
-        const gm = item.genericMission;
-        const sm = item.stageMission;
-        const chk = isChecked(gm.id);
-        const bothChk = chk && sm && isChecked(sm.id);
+      contentContainer.innerHTML = `<div class="card-grid">${entries.map(({ item, cls }) => {
         const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
+        const sm = item.stageMission;
         const stCode = sm ? ((payload.stageMeta || {})[sm.jumpStageId]?.code || sm.jumpStageId) : "";
+        const catBadge = cls === "C"
+          ? `<span class="cat-pill-c">C 类·右关已勾</span>`
+          : `<span class="cat-pill-d">D 类·右关 ${esc(stCode)} 未勾</span>`;
 
         return `
-          <div class="generic-card ${chk ? "is-checked" : ""}">
-            <div class="chk-wrap">
-              <input type="checkbox" ${chk ? "checked" : ""} onchange="toggleCheck('${esc(gm.id)}', this.checked)" />
+          <div class="module-card">
+            <div class="mission-head">
+              <span class="${starCls}">${item.star}★</span>
+              <span class="op-name">${esc(item.opName)}</span>
+              <span class="mod-pill">${esc(item.equipCode || "MOD")} · ${esc(item.equipName)}</span>
+              <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
+              ${catBadge}
             </div>
-            <div class="mission-body">
-              <div class="mission-head">
-                <span class="${starCls}">${item.star}★</span>
-                <span class="op-name">${esc(item.opName)}</span>
-                <span class="mod-pill">${esc(item.equipCode || "MOD")}</span>
-                <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
-                ${stCode ? `<span class="stage-meta-pill">配对关：${esc(stCode)}</span>` : ""}
-                ${bothChk ? `<span class="unlock-ready-pill">✅ 可解锁</span>` : ""}
-              </div>
-              <div class="mission-desc">${esc(gm.desc)}</div>
-              ${renderTags(gm.constraints.tags)}
+            ${renderMissionSlotBox(item.genericMission, "left", false)}
+          </div>`;
+      }).join("")}</div>`;
+    }
+
+    function renderPendingUnlockView(listB) {
+      if (!listB.length) {
+        contentContainer.innerHTML = `<div class="empty-msg">目前没有「双任务均已勾、待游戏内解锁（缺模组块）」的 B 类模组。</div>`;
+        return;
+      }
+
+      const sorted = [...listB].sort((a, b) => (b.star - a.star) || naturalCompare(a.opName, b.opName));
+      contentContainer.innerHTML = `<div class="card-grid">${sorted.map(item => {
+        const starCls = item.star >= 6 ? "star-6" : item.star === 5 ? "star-5" : "star-4";
+        return `
+          <div class="module-card is-b">
+            <div class="mission-head">
+              <span class="${starCls}">${item.star}★</span>
+              <span class="op-name">${esc(item.opName)}</span>
+              <span class="mod-pill">${esc(item.equipCode || "MOD")} · ${esc(item.equipName)}</span>
+              <span class="unlock-ready-pill">✅ 双任务完成 · 待解锁</span>
+              <span class="ready-pill ${esc(item.readiness)}">${esc(item.readinessNote)}</span>
             </div>
+            ${renderMissionSlotBox(item.genericMission, "left", true)}
+            ${renderMissionSlotBox(item.stageMission, "right", true)}
           </div>`;
       }).join("")}</div>`;
     }
@@ -949,12 +1054,26 @@
     function render() {
       if (!payload) return;
       const filtered = filterModules(payload.modules || []);
-      const stageGroups = buildStageGroups(filtered);
-      renderStats(filtered, stageGroups);
+      const listB = [];
+      const listC = [];
+      const listD = [];
+
+      for (const m of filtered) {
+        const cls = classifyModule(m);
+        if (cls === "B") listB.push(m);
+        else if (cls === "C") listC.push(m);
+        else listD.push(m);
+      }
+
+      const stageGroups = buildStageGroups(listD);
+      renderStats(listB, listC, listD, stageGroups);
+
       if (activeView === "stage") {
         renderStageView(stageGroups);
+      } else if (activeView === "generic") {
+        renderGenericOnlyView(listC, listD);
       } else {
-        renderGenericView(filtered);
+        renderPendingUnlockView(listB);
       }
     }
 
