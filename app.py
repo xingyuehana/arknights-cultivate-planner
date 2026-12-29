@@ -194,17 +194,6 @@ def init_data():
     my_chars = {c["id"]: c for c in my_account.get("characters", [])}
     my_items = {item["id"]: int(item["count"]) for item in my_account.get("items", [])}
 
-    # 可选加载静态干员实装年份表（{charId: "YYYY-MM"}）；不存在则按星级/职业/ID 稳定排序
-    release_years = {}
-    ry_path = "char_release_years.json"
-    if os.path.exists(ry_path):
-        try:
-            raw_ry = load_json(ry_path)
-            if isinstance(raw_ry, dict):
-                release_years = {str(k): str(v) for k, v in raw_ry.items() if v}
-        except Exception as exc:
-            print(f"[警告] 读取 {ry_path} 失败，将改用星级/职业排序：{exc}")
-
     prof_order = {p: idx for idx, p in enumerate(CHIP_PROFESSIONS)}
 
     operators = []
@@ -262,9 +251,6 @@ def init_data():
         base_name = cdata["name"]
         display_name = f"{base_name} ({prof_cn})" if cid in AMIYA_ALL_IDS and prof_cn else base_name
 
-        ym = release_years.get(cid, "")
-        yr = ym[:4] if len(ym) >= 4 and ym[:4].isdigit() else ""
-
         op_info = {
             "id": cid,
             "name": display_name,
@@ -272,9 +258,6 @@ def init_data():
             "profOrder": prof_order.get(prof_cn, 99),
             "rarityIdx": rarity_idx,
             "star": rarity_idx + 1,
-            "releaseOrder": release_idx,
-            "releaseYm": ym,
-            "releaseYear": yr,
             "owned": is_owned,
             "maxEvolve": max_evolve,
             "maxLevels": max_levels,
@@ -291,12 +274,17 @@ def init_data():
         operators.append(op_info)
         op_map[cid] = op_info
 
-    if release_years:
-        # 有年份表时默认按实装年月从早到晚，未收录干员置后
-        operators.sort(key=lambda x: (0 if x["releaseYm"] else 1, x["releaseYm"] or "9999-99", -x["star"], x["profOrder"], x["id"]))
-    else:
-        # 兜底：修复末尾 8 名干员逆序置顶问题，按星级/职业/ID 稳定排序
-        operators.sort(key=lambda x: (-x["star"], x["profOrder"], x["id"]))
+    # 修复末尾 8 名干员逆序置顶问题，按星级 → 职业 → ID 稳定排序
+    operators.sort(key=lambda x: (-x["star"], x["profOrder"], x["id"]))
+
+    # 固定展示全部常规 T5 / T4 / T3 养成材料与 16 种职业芯片（8 紫芯片组 + 8 蓝小芯片），无需求时原地灰化保留槽位
+    fixed_chip_ids = {f"32{i}{t}" for i in range(1, 9) for t in (1, 2) if f"32{i}{t}" in item_table}
+    fixed_mat_ids = {
+        iid for iid in used_item_ids
+        if iid in item_table
+        and classify_item(item_table, iid) in ("gold_purple", "blue")
+        and get_item_tier(item_table, iid) in (3, 4, 5)
+    } | fixed_chip_ids
 
     blue_materials = []
     for iid in used_item_ids:
@@ -358,6 +346,7 @@ def init_data():
         "operators": operators,
         "op_map": op_map,
         "blue_materials": blue_materials,
+        "fixed_mat_ids": fixed_mat_ids,
         "chip_stock": chip_stock,
         "catalyst_stock": catalyst_stock,
         "has_const": has_const,
@@ -366,7 +355,6 @@ def init_data():
         "char_upgrade_gold": char_upgrade_gold,
         "evolve_gold_cost": evolve_gold_cost,
         "preset_cache": {},
-        "has_release_years": bool(release_years),
         "event_t3_drops": event_up.extract_event_t3_drops(item_table),
         "missions_data": module_missions.build_missions_data(
             uniequip_table, char_table, my_chars, op_map
@@ -417,12 +405,16 @@ def calc_level_and_evolve_cost(op: dict, tar_evolve: int, tar_level: int):
     return need_exp, need_lmd
 
 
-def try_craft_one(item_id: str, surplus: dict, recipes: dict) -> bool:
+def try_craft_one(item_id: str, surplus: dict, recipes: dict, log_crafted: dict = None, log_consumed: dict = None) -> bool:
     if item_id not in recipes:
         return False
     temp_surplus = surplus.copy()
+    step_crafted = defaultdict(int)
+    step_consumed = defaultdict(int)
 
-    def consume(req_id: str, req_cnt: int) -> bool:
+    def consume(req_id: str, req_cnt: int, is_top_direct: bool = False) -> bool:
+        if log_consumed is not None:
+            step_consumed[req_id] += req_cnt
         have = temp_surplus.get(req_id, 0)
         if have >= req_cnt:
             temp_surplus[req_id] = have - req_cnt
@@ -432,17 +424,25 @@ def try_craft_one(item_id: str, surplus: dict, recipes: dict) -> bool:
         if req_id not in recipes:
             return False
         for _ in range(lack):
+            if log_crafted is not None:
+                step_crafted[req_id] += 1
             for sub_id, sub_cnt in recipes[req_id]:
                 if not consume(sub_id, sub_cnt):
                     return False
         return True
 
     for sub_id, sub_cnt in recipes[item_id]:
-        if not consume(sub_id, sub_cnt):
+        if not consume(sub_id, sub_cnt, True):
             return False
 
     surplus.clear()
     surplus.update(temp_surplus)
+    if log_crafted is not None:
+        for k, v in step_crafted.items():
+            log_crafted[k] += v
+    if log_consumed is not None:
+        for k, v in step_consumed.items():
+            log_consumed[k] += v
     return True
 
 
@@ -585,13 +585,15 @@ def compute_materials(effective_map: dict) -> dict:
             surplus[item_id] = 0
             raw_deficit[item_id] = need_cnt - have
 
-    # 2. T5 -> T1 正向合成抵扣（养成素材与技巧概要）
+    # 2. T5 -> T1 正向合成抵扣（养成素材与技巧概要），并记录合成上位消耗与递归合成量以保证账目横算自洽
     crafted_map = defaultdict(int)
+    step2_crafted_sub = defaultdict(int)
+    step2_consumed_upper = defaultdict(int)
     final_deficit = {}
     for item_id in sorted(raw_deficit.keys(), key=lambda x: get_item_tier(item_table, x), reverse=True):
         lack = raw_deficit[item_id]
         crafted = 0
-        while lack > 0 and try_craft_one(item_id, surplus, recipes):
+        while lack > 0 and try_craft_one(item_id, surplus, recipes, step2_crafted_sub, step2_consumed_upper):
             lack -= 1
             crafted += 1
         crafted_map[item_id] = crafted
@@ -600,12 +602,15 @@ def compute_materials(effective_map: dict) -> dict:
     # 3. 金紫养成素材缺口一路递推折算至蓝材料（停在 T3，不拆成绿/白）
     bd_surplus = surplus.copy()
     breakdown_need = defaultdict(int)
+    upper_raw_need = defaultdict(int)
+    crafted_upper = defaultdict(int)
 
     def expand_to_blue(item_id: str, count: int):
         if count <= 0 or item_id not in recipes:
             return
         for sub_id, sub_cnt in recipes[item_id]:
             req = sub_cnt * count
+            upper_raw_need[sub_id] += req
             have = bd_surplus.get(sub_id, 0)
             used = min(have, req)
             bd_surplus[sub_id] = have - used
@@ -617,10 +622,13 @@ def compute_materials(effective_map: dict) -> dict:
             sub_cat = classify_item(item_table, sub_id)
 
             if sub_cat == "gold_purple" and sub_tier >= 4 and sub_id in recipes:
+                # 记录 T4 紫材料因合成上位 T5 仍需而产生的净需求（已先扣自身余料）
+                breakdown_need[sub_id] += rem
                 expand_to_blue(sub_id, rem)
             else:
                 while rem > 0 and try_craft_one(sub_id, bd_surplus, recipes):
                     rem -= 1
+                    crafted_upper[sub_id] += 1
                 if rem > 0:
                     breakdown_need[sub_id] += rem
 
@@ -632,30 +640,37 @@ def compute_materials(effective_map: dict) -> dict:
     for iid in gold_purple_deficits:
         expand_to_blue(iid, final_deficit[iid])
 
-    all_item_ids = set(total_need.keys()) | set(breakdown_need.keys())
+    all_item_ids = set(total_need.keys()) | set(breakdown_need.keys()) | set(step2_consumed_upper.keys()) | DATA.get("fixed_mat_ids", set())
     results = []
     for item_id in all_item_ids:
         idata = item_table.get(item_id, {})
         tier = get_item_tier(item_table, item_id)
         cat = classify_item(item_table, item_id)
+        direct_need = total_need.get(item_id, 0)
+        upper_need = step2_consumed_upper.get(item_id, 0) + upper_raw_need.get(item_id, 0)
+        total_crafted = crafted_map.get(item_id, 0) + step2_crafted_sub.get(item_id, 0) + crafted_upper.get(item_id, 0)
         direct_def = final_deficit.get(item_id, 0)
         bd_def = breakdown_need.get(item_id, 0)
         results.append({
             "id": item_id,
             "name": idata.get("name", item_id),
             "iconId": idata.get("iconId", ""),
+            "sortId": int(idata.get("sortId", 999999)),
             "tier": tier,
             "category": cat,
-            "need": total_need.get(item_id, 0),
+            "need": direct_need,
+            "directNeed": direct_need,
+            "upperNeed": upper_need,
+            "totalNeed": direct_need + upper_need,
             "have": my_items.get(item_id, 0),
-            "crafted": crafted_map.get(item_id, 0),
+            "crafted": total_crafted,
             "deficit": direct_def,
             "breakdownDeficit": bd_def,
             "totalDeficit": direct_def + bd_def,
             "chipBreakdownNeed": chip_from_dual.get(item_id, 0),
         })
 
-    results.sort(key=lambda x: (x["totalDeficit"], x["tier"], x["id"]), reverse=True)
+    results.sort(key=lambda x: (x["sortId"], x["id"]))
 
     return {
         "items": results,
@@ -744,7 +759,6 @@ def api_operators():
         "chipStock": DATA["chip_stock"],
         "catalystStock": DATA["catalyst_stock"],
         "hasConst": DATA["has_const"],
-        "hasReleaseYears": DATA["has_release_years"],
     })
 
 
