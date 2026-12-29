@@ -232,7 +232,20 @@
     .mode-btn-title { font-size: 13.5px; font-weight: bold; margin-bottom: 2px; }
     .mode-btn-desc { font-size: 11.5px; color: var(--muted); }
 
-    /* 手动干员搜索面板 */
+    /* 手动干员搜索面板（职业筛选置于下拉面板内部吸顶） */
+    .prof-filter-bar {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;
+    }
+    .prof-filter-btn {
+      padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: bold;
+      cursor: pointer; background: #141923; color: var(--muted);
+      border: 1px solid var(--border); transition: all 0.12s;
+    }
+    .prof-filter-btn:hover { color: var(--text); border-color: #4b5d7a; }
+    .prof-filter-btn.active {
+      background: #142a40; color: #7dd3fc; border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
     .search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; position: relative; }
     .search-wrap { flex: 1; position: relative; max-width: 560px; }
     input[type="text"], textarea {
@@ -310,7 +323,8 @@
       display: flex; align-items: baseline; gap: 10px;
       margin-bottom: 10px; padding-left: 10px; border-left: 4px solid var(--accent);
     }
-    .sec-header.sec-gp { border-left-color: #f59e0b; }
+    .sec-header.sec-t5 { border-left-color: #f59e0b; }
+    .sec-header.sec-t4 { border-left-color: #a855f7; }
     .sec-header.sec-blue { border-left-color: #38bdf8; }
     .sec-header.sec-gw { border-left-color: #4ade80; }
     .sec-header.sec-base { border-left-color: #c084fc; }
@@ -319,29 +333,92 @@
     .sec-desc { font-size: 12px; color: var(--muted); }
 
     .item-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px;
+    }
+    .item-grid.grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .item-grid.grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .item-grid.grid-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .base-subrow { margin-bottom: 10px; }
+    .base-subrow:last-child { margin-bottom: 0; }
+    @media (max-width: 1200px) {
+      .item-grid.grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .item-grid.grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .item-grid.grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .item-grid.grid-3, .item-grid.grid-4 { grid-template-columns: 1fr; }
     }
     .item-card {
       background: var(--subcard); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 8px; display: flex; flex-direction: column; align-items: center;
-      text-align: center; position: relative; transition: transform 0.12s, border-color 0.12s;
+      padding: 10px 11px; display: flex; align-items: center; gap: 10px;
+      text-align: left; position: relative; transition: transform 0.12s, border-color 0.12s, opacity 0.12s, filter 0.12s;
+      min-width: 0;
     }
-    .item-card:hover { transform: translateY(-2px); border-color: #475569; }
-    .item-card.wide-card { grid-column: span 2; }
+    .grid-4 .item-card { padding: 9px 10px; gap: 8px; }
+    .item-card:hover { transform: translateY(-1px); border-color: #475569; }
     .item-card.is-up-highlight {
       border-color: #38bdf8; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4) inset;
     }
+    .item-card.is-settled {
+      opacity: 0.36; filter: grayscale(0.88);
+      background: #12161f; border-color: #232a38;
+    }
+    .item-card.is-settled:hover {
+      opacity: 1; filter: none;
+      background: var(--subcard); border-color: #4b5d7a;
+    }
+    .card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .card-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .stats-3col {
+      display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: baseline; gap: 8px;
+      background: #10141d; border: 1px solid #242c3b; border-radius: 7px; padding: 5px 8px;
+    }
+    .grid-4 .stats-3col { gap: 5px; padding: 4px 6px; }
+    .st-cell { display: flex; flex-direction: column; flex-shrink: 0; }
+    .st-lbl { font-size: 10px; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+    .st-val {
+      font-size: 13px; font-weight: bold; line-height: 1.3;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .grid-4 .st-val { font-size: 12px; }
+    .st-val.need-num { color: var(--text); }
+    .st-val.have-num { color: #cbd5e1; }
+    .st-val.still-need { font-size: 14.5px; color: var(--danger); }
+    .grid-4 .st-val.still-need { font-size: 13px; }
+    .st-val.still-ok { font-size: 13.5px; color: var(--ok); }
+    .grid-4 .st-val.still-ok { font-size: 12.5px; }
+    .craft-inline { font-size: 10.5px; font-weight: normal; color: var(--craft); margin-left: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .grid-4 .craft-inline { font-size: 10px; margin-left: 1px; }
+    .split-line {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      font-size: 11px; line-height: 1.25; font-variant-numeric: tabular-nums;
+    }
+    .split-dot { color: var(--muted); }
+    .sp-direct-txt { color: #fdba74; font-weight: 600; }
+    .sp-upper-txt { color: #7dd3fc; font-weight: 600; }
     .up-corner-badge {
-      position: absolute; top: 5px; right: 5px; font-size: 10px; font-weight: bold;
+      position: absolute; top: 6px; right: 7px; font-size: 10px; font-weight: bold;
       background: #0284c7; color: #fff; padding: 1px 5px; border-radius: 4px;
     }
 
     .icon-wrap {
-      position: relative; width: 60px; height: 60px; margin-bottom: 6px;
+      position: relative; width: 50px; height: 50px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      border-radius: 10px; border: 2px solid #475569; background: #10141c;
+      border-radius: 9px; border: 2px solid #475569; background: #10141c;
     }
-    .icon-wrap img { width: 52px; height: 52px; object-fit: contain; }
+    .icon-wrap img { width: 42px; height: 42px; object-fit: contain; }
+    .grid-4 .icon-wrap { width: 42px; height: 42px; }
+    .grid-4 .icon-wrap img { width: 36px; height: 36px; }
     .tier-5, .tier-6 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
     .tier-4 { border-color: #a855f7; background: rgba(168, 85, 247, 0.14); }
     .tier-3 { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
@@ -349,7 +426,7 @@
     .tier-1 { border-color: #94a3b8; background: rgba(148, 163, 184, 0.10); }
 
     .item-name {
-      font-size: 12.5px; font-weight: bold; line-height: 1.25; margin-bottom: 4px;
+      font-size: 13.5px; font-weight: bold; line-height: 1.25;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
     }
     .item-main-num { font-size: 15px; font-weight: bold; margin-bottom: 3px; }
@@ -516,17 +593,13 @@
   <div class="panel">
     <div class="mat-toolbar">
       <div>
-        <span class="mat-toolbar-title">全材料缺口总览</span>
+        <span class="mat-toolbar-title">全材料总览</span>
         <span class="mat-toolbar-sub" id="activeModeLabel"></span>
       </div>
       <div class="mat-toolbar-opts">
-        <label title="把金材料、紫材料的缺口依照加工站配方往下拆解成蓝材料，方便刷图规划">
-          <input type="checkbox" id="chkBreakdownBlue" checked />
-          <strong>金紫缺口折算至蓝材料（停在 T3）</strong>
-        </label>
-        <label style="color:var(--muted);">
-          <input type="checkbox" id="onlyDeficit" checked />
-          <span>只显示有缺口的</span>
+        <label style="color:var(--text);" title="未勾选时保持材料固定新→旧位置并原地灰化；勾选后将仍有需求的卡片排在前面，灰格沉在各层末尾">
+          <input type="checkbox" id="chkSortByDeficit" />
+          <strong>按仍需排序</strong>
         </label>
       </div>
     </div>
@@ -583,8 +656,10 @@
       "32001": 4,
     };
 
+    const PROF_FILTERS = ["全部", "先锋", "近卫", "重装", "狙击", "术师", "医疗", "辅助", "特种"];
+
     let allOps = [];
-    let hasReleaseYears = false;
+    let opProfFilter = "全部";
     let opSortDir = localStorage.getItem("arknights_op_sort_dir_v1") || "asc";
     if (opSortDir !== "asc" && opSortDir !== "desc") opSortDir = "asc";
     let blueMaterials = [];
@@ -606,8 +681,7 @@
     const dropdown = document.getElementById("dropdown");
     const targetList = document.getElementById("targetList");
     const sectionsContainer = document.getElementById("sectionsContainer");
-    const onlyDeficit = document.getElementById("onlyDeficit");
-    const chkBreakdownBlue = document.getElementById("chkBreakdownBlue");
+    const chkSortByDeficit = document.getElementById("chkSortByDeficit");
     const selScope = document.getElementById("selScope");
     const opPanel = document.getElementById("opPanel");
     const upGrid = document.getElementById("upGrid");
@@ -628,6 +702,7 @@
 
     const savedScope = localStorage.getItem("arknights_scope_v1");
     if (savedScope === "all" || savedScope === "owned") selScope.value = savedScope;
+    chkSortByDeficit.checked = localStorage.getItem("arknights_sort_deficit_v1") === "1";
     const savedChipOps = localStorage.getItem("arknights_chip_ops_v1");
     if (savedChipOps && ["1", "2", "3"].includes(savedChipOps)) selChipOps.value = savedChipOps;
     const savedCountDual = localStorage.getItem("arknights_chip_dual_v1");
@@ -661,7 +736,6 @@
       const res = await fetch("/api/operators");
       const data = await res.json();
       allOps = data.operators || [];
-      hasReleaseYears = Boolean(data.hasReleaseYears);
       blueMaterials = data.blueMaterials || [];
       blueMatMap = Object.fromEntries(blueMaterials.map(b => [b.id, b]));
       chipStock = data.chipStock || [];
@@ -858,8 +932,9 @@
       calculate();
     });
 
-    [onlyDeficit, chkBreakdownBlue].forEach(el => {
-      el.addEventListener("change", renderSections);
+    chkSortByDeficit.addEventListener("change", () => {
+      localStorage.setItem("arknights_sort_deficit_v1", chkSortByDeficit.checked ? "1" : "0");
+      renderSections();
     });
 
     function getBenchStat(modeKey, itemId) {
@@ -1061,14 +1136,22 @@
     });
 
     /* 手动干员搜索与目标管理 */
+    function buildProfFilterBarHtml() {
+      return `<div class="prof-filter-bar">` + PROF_FILTERS.map(p =>
+        `<button type="button" class="prof-filter-btn ${opProfFilter === p ? "active" : ""}" onmousedown="event.preventDefault(); setOpProfFilter('${p}')">${p}</button>`
+      ).join("") + `</div>`;
+    }
+
+    function setOpProfFilter(prof) {
+      opProfFilter = prof;
+      renderDropdown();
+      searchInput.focus();
+    }
+
     function syncOpSortBtn() {
       const btn = document.getElementById("btnOpSortDir");
       if (!btn) return;
-      if (hasReleaseYears) {
-        btn.textContent = opSortDir === "asc" ? "排序：2019 → 今年" : "排序：今年 → 2019";
-      } else {
-        btn.textContent = opSortDir === "asc" ? "排序：6★ → 1★" : "排序：1★ → 6★";
-      }
+      btn.textContent = opSortDir === "asc" ? "排序：6★ → 1★" : "排序：1★ → 6★";
     }
 
     function toggleOpSortDir() {
@@ -1095,66 +1178,34 @@
       const q = searchInput.value.trim();
       const unownedOnly = chkOnlyUnowned.checked;
       const matches = allOps.filter(op => {
+        if (opProfFilter !== "全部" && op.profession !== opProfFilter) return false;
         if (unownedOnly && op.owned) return false;
         if (q && !op.name.includes(q)) return false;
         return true;
       });
 
-      const list = matches.slice(0, 500);
-      let bodyHtml = "";
-      let headerText = "";
-
-      if (hasReleaseYears) {
-        const groups = new Map();
-        const unknownKey = "__unknown__";
-        for (const op of list) {
-          const k = op.releaseYear || unknownKey;
-          if (!groups.has(k)) groups.set(k, []);
-          groups.get(k).push(op);
-        }
-        const years = Array.from(groups.keys()).filter(k => k !== unknownKey).sort();
-        if (opSortDir === "desc") years.reverse();
-        const orderedKeys = opSortDir === "asc"
-          ? [...years, ...(groups.has(unknownKey) ? [unknownKey] : [])]
-          : [...(groups.has(unknownKey) ? [unknownKey] : []), ...years];
-
-        headerText = q
-          ? `搜索结果（共 ${matches.length} 名，按年份${opSortDir === "asc" ? "升序" : "降序"}）`
-          : `干员列表（共 ${matches.length} 名${unownedOnly ? " · 仅未拥有" : ""} · ${opSortDir === "asc" ? "2019 → 今年" : "今年 → 2019"}）`;
-
-        bodyHtml = orderedKeys.map(k => {
-          const label = k === unknownKey ? "新实装 / 待收录" : `${k} 年`;
-          const rows = groups.get(k).sort((a, b) => {
-            if (a.releaseYm !== b.releaseYm) {
-              return opSortDir === "asc"
-                ? (a.releaseYm || "").localeCompare(b.releaseYm || "")
-                : (b.releaseYm || "").localeCompare(a.releaseYm || "");
-            }
-            return (b.star - a.star) || (a.profOrder - b.profOrder) || a.id.localeCompare(b.id);
-          });
-          return `<div class="dropdown-group-title">${label}（${rows.length}）</div>` + rows.map(renderOpDropdownRow).join("");
-        }).join("");
-      } else {
-        const sorted = [...list].sort((a, b) => {
-          const starDiff = opSortDir === "asc" ? (b.star - a.star) : (a.star - b.star);
-          return starDiff || (a.profOrder - b.profOrder) || a.id.localeCompare(b.id);
-        });
-        const groups = new Map();
-        for (const op of sorted) {
-          const k = op.star;
-          if (!groups.has(k)) groups.set(k, []);
-          groups.get(k).push(op);
-        }
-        headerText = q
-          ? `搜索结果（共 ${matches.length} 名，按星级${opSortDir === "asc" ? "降序" : "升序"}）`
-          : `干员列表（共 ${matches.length} 名${unownedOnly ? " · 仅未拥有" : ""} · 未加载年份表，按星级/职业排序）`;
-
-        bodyHtml = Array.from(groups.entries())
-          .map(([star, rows]) => `<div class="dropdown-group-title">${star}★ 干员（${rows.length}）</div>` + rows.map(renderOpDropdownRow).join(""))
-          .join("");
+      const sorted = [...matches].slice(0, 500).sort((a, b) => {
+        const starDiff = opSortDir === "asc" ? (b.star - a.star) : (a.star - b.star);
+        return starDiff || (a.profOrder - b.profOrder) || a.id.localeCompare(b.id);
+      });
+      const groups = new Map();
+      for (const op of sorted) {
+        if (!groups.has(op.star)) groups.set(op.star, []);
+        groups.get(op.star).push(op);
       }
 
-      dropdown.innerHTML = `<div class="dropdown-header">${headerText}</div>` + (
+      const profTag = opProfFilter === "全部" ? "" : ` · ${opProfFilter}`;
+      const unownedTag = unownedOnly ? " · 仅未拥有" : "";
+      const dirTag = opSortDir === "asc" ? "6★ → 1★" : "1★ → 6★";
+      const headerText = q
+        ? `搜索结果（共 ${matches.length} 名${profTag}${unownedTag} · ${dirTag}）`
+        : `干员列表（共 ${matches.length} 名${profTag}${unownedTag} · ${dirTag}）`;
+
+      const bodyHtml = Array.from(groups.entries())
+        .map(([star, rows]) => `<div class="dropdown-group-title">${star}★ 干员（${rows.length}）</div>` + rows.map(renderOpDropdownRow).join(""))
+        .join("");
+
+      dropdown.innerHTML = `<div class="dropdown-header"><div>${headerText}</div>${buildProfFilterBarHtml()}</div>` + (
         matches.length
           ? bodyHtml
           : `<div class="dropdown-item" style="color:var(--muted);cursor:default;">找不到符合条件的干员</div>`
@@ -1354,88 +1405,118 @@
       renderSections();
     }
 
-    function renderItemCard(item, useBreakdown) {
+    function renderItemCard(item) {
       const isBlue = item.category === "blue";
+      const isPurple = item.category === "gold_purple" && item.tier === 4;
       const isChip = item.category === "chip";
       const isCatalyst = item.id === "32001";
       const isUp = isBlue && upSlots.includes(item.id);
-      const showDeficit = (isBlue && useBreakdown) ? item.totalDeficit : item.deficit;
-      const lackVerb = (isBlue && useBreakdown) || isChip ? "需刷" : "缺";
+      const showTotal = (isBlue || isPurple);
 
-      const mainLabel = showDeficit > 0
-        ? `<div class="item-main-num num-deficit">${lackVerb} ${fmt(showDeficit)}</div>`
-        : `<div class="item-main-num num-ok">已足够</div>`;
+      const needVal = showTotal ? (item.totalNeed ?? item.need) : item.need;
+      const haveVal = item.have || 0;
+      const craftedVal = item.crafted || 0;
+      const stillVal = showTotal ? item.totalDeficit : item.deficit;
+      const isSettled = stillVal <= 0;
 
-      const craftHtml = item.crafted > 0 ? `<div class="num-craft">可合 ${fmt(item.crafted)}</div>` : "";
+      const craftedHtml = craftedVal > 0
+        ? `<span class="craft-inline" title="可用下位材料合成 ${fmt(craftedVal)} 个">(+${fmt(craftedVal)})</span>`
+        : "";
 
-      let bdHtml = "";
-      if (isBlue && useBreakdown && item.breakdownDeficit > 0) {
-        bdHtml = `<div class="bd-pill" title="来自金/紫材料缺口向下拆解">直缺 ${fmt(item.deficit)} · 拆解 +${fmt(item.breakdownDeficit)}</div>`;
+      let subLineHtml = "";
+      if (showTotal && (stillVal > 0 || (item.directNeed || 0) > 0 || (item.upperNeed || 0) > 0)) {
+        subLineHtml = `
+          <div class="split-line" title="本体总需求 ${fmt(item.directNeed ?? item.need)} + 上位合成需求 ${fmt(item.upperNeed || 0)} = 总需求 ${fmt(needVal)}；扣除已有与可合后仍需 ${fmt(stillVal)}">
+            <span class="sp-direct-txt">本体 ${fmt(item.directNeed ?? item.need)}</span>
+            <span class="split-dot">·</span>
+            <span class="sp-upper-txt">合成上位 +${fmt(item.upperNeed || 0)}</span>
+          </div>`;
       } else if (isChip && item.chipBreakdownNeed > 0) {
         const directChipNeed = Math.max(0, item.need - item.chipBreakdownNeed);
-        bdHtml = directChipNeed > 0
-          ? `<div class="bd-pill pill-purple" title="包含 4★ 直接精二消耗与 5★/6★ 金双芯片 1:2 拆解">4★直需 ${fmt(directChipNeed)} · 金拆 +${fmt(item.chipBreakdownNeed)}</div>`
-          : `<div class="bd-pill pill-purple" title="来自 5★/6★ 金双芯片缺口 1:2 拆解">金芯片拆解 +${fmt(item.chipBreakdownNeed)}</div>`;
+        subLineHtml = directChipNeed > 0
+          ? `<div class="split-line"><span class="sp-direct-txt">4★直需 ${fmt(directChipNeed)}</span><span class="split-dot">·</span><span class="sp-upper-txt">金拆 +${fmt(item.chipBreakdownNeed)}</span></div>`
+          : `<div class="split-line"><span class="sp-upper-txt">金双芯片 1:2 拆解 +${fmt(item.chipBreakdownNeed)}</span></div>`;
       } else if (isCatalyst && item.chipBreakdownNeed > 0) {
-        bdHtml = `<div class="bd-pill pill-purple" title="合成全部缺口金双芯片所需的芯片助剂（胶水）">金芯片合成用</div>`;
+        subLineHtml = `<div class="split-line"><span class="sp-upper-txt">含金双芯片合成用 ${fmt(item.chipBreakdownNeed)}</span></div>`;
       }
 
       const displayName = isCatalyst ? `${item.name} (胶水)` : item.name;
+      const cardCls = ["item-card", isUp ? "is-up-highlight" : "", isSettled ? "is-settled" : ""].filter(Boolean).join(" ");
+      const titleText = `${displayName}｜需求 ${fmt(needVal)} / 已有 ${fmt(haveVal)}${craftedVal > 0 ? ` (+可合 ${fmt(craftedVal)})` : ""} / 仍需 ${fmt(stillVal)}`;
 
       return `
-        <div class="item-card ${isUp ? "is-up-highlight" : ""}" title="${displayName}｜总需 ${fmt(item.need)} / 现有 ${fmt(item.have)}">
+        <div class="${cardCls}" title="${titleText}">
           ${isUp ? `<span class="up-corner-badge">UP</span>` : ""}
           <div class="icon-wrap tier-${item.tier}">
             ${getIconImg(item.iconId, item.name)}
           </div>
-          <div class="item-name">${displayName}</div>
-          ${mainLabel}
-          <div class="item-sub">现有 ${fmt(item.have)} / 需 ${fmt(item.need)}</div>
-          ${craftHtml}
-          ${bdHtml}
+          <div class="card-body">
+            <div class="card-title-row">
+              <div class="item-name">${displayName}</div>
+            </div>
+            <div class="stats-3col">
+              <div class="st-cell">
+                <span class="st-lbl">需求</span>
+                <span class="st-val need-num">${fmt(needVal)}</span>
+              </div>
+              <div class="st-cell">
+                <span class="st-lbl">已有</span>
+                <span class="st-val have-num">${fmt(haveVal)}${craftedHtml}</span>
+              </div>
+              <div class="st-cell">
+                <span class="st-lbl">仍需</span>
+                <span class="st-val ${stillVal > 0 ? "still-need" : "still-ok"}">${fmt(stillVal)}</span>
+              </div>
+            </div>
+            ${subLineHtml}
+          </div>
         </div>`;
     }
 
     function renderResourceCards(summary) {
       if (!summary) return "";
       const cards = [];
-      const hideOk = onlyDeficit.checked;
 
       const lmd = summary.lmd;
-      if (!hideOk || lmd.deficit > 0) {
-        cards.push(`
-          <div class="item-card wide-card">
-            <div class="icon-wrap tier-4">${getIconImg(lmd.iconId, "龙门币")}</div>
+      const lmdSettled = lmd.deficit <= 0;
+      cards.push(`
+        <div class="item-card ${lmdSettled ? "is-settled" : ""}" title="龙门币｜需求 ${fmt(lmd.need)} / 已有 ${fmt(lmd.have)} / 仍需 ${fmt(lmd.deficit)}">
+          <div class="icon-wrap tier-4">${getIconImg(lmd.iconId, "龙门币")}</div>
+          <div class="card-body">
             <div class="item-name">龙门币</div>
-            <div class="item-main-num ${lmd.deficit > 0 ? "num-deficit" : "num-ok"}">
-              ${lmd.deficit > 0 ? `缺 ${fmt(lmd.deficit)}` : "已足够"}
+            <div class="stats-3col">
+              <div class="st-cell"><span class="st-lbl">需求</span><span class="st-val need-num">${fmt(lmd.need)}</span></div>
+              <div class="st-cell"><span class="st-lbl">已有</span><span class="st-val have-num">${fmt(lmd.have)}</span></div>
+              <div class="st-cell"><span class="st-lbl">仍需</span><span class="st-val ${lmd.deficit > 0 ? "still-need" : "still-ok"}">${fmt(lmd.deficit)}</span></div>
             </div>
-            <div class="item-sub">总需 ${fmt(lmd.need)} / 现有 ${fmt(lmd.have)}</div>
-          </div>`);
-      }
+          </div>
+        </div>`);
 
       const exp = summary.exp;
       if (!summary.hasConst) {
         cards.push(`
-          <div class="item-card wide-card">
+          <div class="item-card">
             <div class="icon-wrap tier-5">${getIconImg(exp.iconId, "高级作战记录")}</div>
-            <div class="item-name">高级作战记录（金录像带）</div>
-            <div class="item-main-num tag">未加载常数表</div>
-            <div class="item-sub">请放入 data/gamedata_const.json</div>
+            <div class="card-body">
+              <div class="item-name">高级作战记录（金录像带）</div>
+              <div class="item-sub">未加载 data/gamedata_const.json</div>
+            </div>
           </div>`);
-      } else if (!hideOk || exp.deficit > 0) {
+      } else {
+        const expSettled = exp.deficit <= 0;
         const goldTapes = Math.ceil(exp.deficit / 2000);
         const t = exp.tapes || {};
         cards.push(`
-          <div class="item-card wide-card" title="仓库录像带：金 ${t.gold || 0} / 黄 ${t.yellow || 0} / 蓝 ${t.blue || 0} / 绿 ${t.green || 0}">
+          <div class="item-card ${expSettled ? "is-settled" : ""}" title="仓库录像带：金 ${t.gold || 0} / 黄 ${t.yellow || 0} / 蓝 ${t.blue || 0} / 绿 ${t.green || 0}">
             <div class="icon-wrap tier-5">${getIconImg(exp.iconId, "高级作战记录")}</div>
-            <div class="item-name">高级作战记录（金录像带）</div>
-            <div class="item-main-num ${exp.deficit > 0 ? "num-deficit" : "num-ok"}">
-              ${exp.deficit > 0 ? `缺 ${fmt(goldTapes)} 张` : "已足够"}
-            </div>
-            <div class="item-sub">
-              经验缺 ${fmt(exp.deficit)}（总需 ${fmt(exp.need)} / 现有 ${fmt(exp.have)}）<br/>
-              库存录像带：金${fmt(t.gold)} · 黄${fmt(t.yellow)} · 蓝${fmt(t.blue)} · 绿${fmt(t.green)}
+            <div class="card-body">
+              <div class="item-name">高级作战记录（金录像带）</div>
+              <div class="stats-3col">
+                <div class="st-cell"><span class="st-lbl">需求(经验)</span><span class="st-val need-num">${fmt(exp.need)}</span></div>
+                <div class="st-cell"><span class="st-lbl">已有(经验)</span><span class="st-val have-num">${fmt(exp.have)}</span></div>
+                <div class="st-cell"><span class="st-lbl">仍需(张)</span><span class="st-val ${exp.deficit > 0 ? "still-need" : "still-ok"}">${fmt(goldTapes)}</span></div>
+              </div>
+              <div class="split-line" style="color:var(--muted);">金${fmt(t.gold)} · 黄${fmt(t.yellow)} · 蓝${fmt(t.blue)} · 绿${fmt(t.green)}</div>
             </div>
           </div>`);
       }
@@ -1450,74 +1531,104 @@
       }
       if (!lastSummary) return;
 
-      const hideOk = onlyDeficit.checked;
-      const useBreakdown = chkBreakdownBlue.checked;
-
-      const filterAndSort = (cat) => {
-        return lastResult
-          .filter(i => {
-            if (i.category !== cat) return false;
-            const def = (cat === "blue" && useBreakdown) ? i.totalDeficit : i.deficit;
-            if (hideOk && def <= 0) return false;
-            if (!useBreakdown && cat === "blue" && i.need === 0) return false;
-            return true;
-          })
-          .sort((a, b) => {
-            const da = (cat === "blue" && useBreakdown) ? a.totalDeficit : a.deficit;
-            const db = (cat === "blue" && useBreakdown) ? b.totalDeficit : b.deficit;
-            return (db - da) || (b.tier - a.tier);
-          });
+      const sortByStill = chkSortByDeficit.checked;
+      const cmpFixed = (a, b) => ((a.sortId ?? 999999) - (b.sortId ?? 999999)) || String(a.id).localeCompare(String(b.id));
+      const sortLayer = (list, useTotal) => {
+        if (!sortByStill) return [...list].sort(cmpFixed);
+        return [...list].sort((a, b) => {
+          const da = useTotal ? a.totalDeficit : a.deficit;
+          const db = useTotal ? b.totalDeficit : b.deficit;
+          const hasA = da > 0 ? 1 : 0;
+          const hasB = db > 0 ? 1 : 0;
+          if (hasA !== hasB) return hasB - hasA; // 有仍需排前，灰格沉底
+          return (db - da) || cmpFixed(a, b);
+        });
       };
 
-      const gpList = filterAndSort("gold_purple");
-      const blueList = filterAndSort("blue");
-      const gwList = filterAndSort("green_white");
+      const t5List = sortLayer(lastResult.filter(i => i.category === "gold_purple" && i.tier >= 5), false);
+      const t4List = sortLayer(lastResult.filter(i => i.category === "gold_purple" && i.tier === 4), true);
+      const t3List = sortLayer(lastResult.filter(i => i.category === "blue"), true);
+      const gwList = sortLayer(lastResult.filter(i => i.category === "green_white"), false);
 
-      const baseList = filterAndSort("base_resource").sort((a, b) => {
-        const oa = BASE_RESOURCE_ORDER[a.id] || 10;
-        const ob = BASE_RESOURCE_ORDER[b.id] || 10;
-        if (oa !== ob) return oa - ob;
-        return (b.deficit - a.deficit) || (b.tier - a.tier);
-      });
+      const baseRaw = lastResult.filter(i => i.category === "base_resource");
+      const skillAndCatIds = ["3303", "3302", "3301", "32001"];
+      const skillAndCatRaw = skillAndCatIds
+        .map(id => baseRaw.find(i => i.id === id))
+        .filter(Boolean);
+      const skillAndCatSet = new Set(skillAndCatIds);
+      const modMatRaw = baseRaw.filter(i => !skillAndCatSet.has(i.id));
 
-      const chipList = filterAndSort("chip").sort((a, b) => (b.tier - a.tier) || (b.deficit - a.deficit));
+      const baseRow2 = sortByStill
+        ? sortLayer(skillAndCatRaw, false)
+        : skillAndCatRaw;
+      const baseRow3 = sortByStill
+        ? sortLayer(modMatRaw, false)
+        : [...modMatRaw].sort(cmpFixed);
+
+      const chipRaw = lastResult.filter(i => i.category === "chip");
+      const chipList = sortByStill
+        ? sortLayer(chipRaw, false)
+        : [...chipRaw].sort((a, b) => (b.tier - a.tier) || cmpFixed(a, b));
 
       const resCardsHtml = renderResourceCards(lastSummary);
+      const baseHtml = [
+        resCardsHtml ? `<div class="item-grid grid-2 base-subrow">${resCardsHtml}</div>` : "",
+        baseRow2.length ? `<div class="item-grid grid-4 base-subrow">${baseRow2.map(renderItemCard).join("")}</div>` : "",
+        baseRow3.length ? `<div class="item-grid grid-3 base-subrow">${baseRow3.map(renderItemCard).join("")}</div>` : "",
+      ].filter(Boolean).join("");
 
       const sections = [
         {
-          cls: "sec-gp",
-          title: "金紫材料（T5 / T4）",
-          desc: useBreakdown ? "原始高阶缺口（已同步向下折算进蓝材料与上方活动看板）" : "原始高阶材料缺口",
-          html: gpList.map(i => renderItemCard(i, useBreakdown)).join(""),
+          cls: "sec-t5",
+          gridCls: "grid-3",
+          title: `金材料（T5 · 共 ${t5List.length} 种）`,
+          desc: "固定按游戏内新 → 旧顺序排列；已足够材料原地灰化（悬停恢复清晰）",
+          html: t5List.map(renderItemCard).join(""),
+          raw: false,
+        },
+        {
+          cls: "sec-t4",
+          gridCls: "grid-3",
+          title: `紫材料（T4 · 共 ${t4List.length} 种）`,
+          desc: "总需求 = 本体需求 + 上位合成需求；已有括号内 (+N) 为可用下位合成量，横算自洽",
+          html: t4List.map(renderItemCard).join(""),
+          raw: false,
         },
         {
           cls: "sec-blue",
-          title: "蓝材料（T3 · 刷关主力）",
-          desc: useBreakdown ? "已将金紫缺口等比例折算至蓝材料，并先扣除剩余散料与绿白可合量（标有 UP 者为当期活动材料）" : "仅显示干员直接消耗的蓝材料缺口",
-          html: blueList.map(i => renderItemCard(i, useBreakdown)).join(""),
+          gridCls: "grid-3",
+          title: `蓝材料（T3 · 刷关主力 · 共 ${t3List.length} 种）`,
+          desc: "金紫折算常驻开启（与上方 3 UP 看板口径一致）；标有 UP 者为当期活动材料",
+          html: t3List.map(renderItemCard).join(""),
+          raw: false,
         },
         {
           cls: "sec-gw",
+          gridCls: "grid-4",
           title: "绿白材料（T2 / T1）",
-          desc: "仅显示直接消耗缺口（不从蓝材料往下拆）",
-          html: gwList.map(i => renderItemCard(i, useBreakdown)).join(""),
+          desc: "仅显示直接消耗（不从蓝材料往下拆）",
+          html: gwList.map(renderItemCard).join(""),
+          raw: false,
         },
         {
           cls: "sec-base",
-          title: "龙门币・作战记录・技巧概要・芯片助剂（胶水）・模组材料",
+          gridCls: "",
+          title: "龙门币 · 作战记录 · 技巧概要 · 芯片助剂（胶水） · 模组材料",
           desc: "经验值折算为金录像带；金双芯片所需的芯片助剂（胶水）直接列在技巧概要旁",
-          html: resCardsHtml + baseList.map(i => renderItemCard(i, useBreakdown)).join(""),
+          html: baseHtml,
+          raw: true,
         },
         {
           cls: "sec-chip",
-          title: "职业芯片（紫芯片组・小芯片）",
-          desc: "金双芯片缺口已自动 1:2 拆解并入紫芯片组并隐藏（胶水移至上方技巧概要旁），只留需要直接刷关的芯片",
-          html: chipList.map(i => renderItemCard(i, useBreakdown)).join(""),
+          gridCls: "grid-4",
+          title: `职业芯片（8 紫芯片组 · 8 蓝小芯片）`,
+          desc: "全部 16 种职业芯片固定展示、0 需求原地灰化；金双芯片已自动 1:2 拆入紫芯片组并隐藏",
+          html: chipList.map(renderItemCard).join(""),
+          raw: false,
         },
       ];
 
-      const rendered = sections
+      sectionsContainer.innerHTML = sections
         .filter(s => s.html.trim().length > 0)
         .map(s => `
           <div class="mat-section">
@@ -1525,11 +1636,9 @@
               <span class="sec-title">${s.title}</span>
               <span class="sec-desc">${s.desc}</span>
             </div>
-            <div class="item-grid">${s.html}</div>
+            ${s.raw ? s.html : `<div class="item-grid ${s.gridCls}">${s.html}</div>`}
           </div>`)
         .join("");
-
-      sectionsContainer.innerHTML = rendered || `<div class="empty-msg" style="color:var(--ok);">恭喜！仓库现有资源已完全足够此模式的所有目标！</div>`;
     }
 
     loadOperatorsAndRefresh();

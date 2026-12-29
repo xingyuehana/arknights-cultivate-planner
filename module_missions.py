@@ -384,6 +384,16 @@ def build_missions_data(
     equip_dict = uniequip_table.get("equipDict") or {}
     mission_list = uniequip_table.get("missionList") or {}
 
+    # 提取官方模组更新批次内顺序，作为同批次更新时间相同时的稳定次级排序
+    track_order_map = {}
+    t_idx = 0
+    for batch in uniequip_table.get("equipTrackDict") or []:
+        for entry in (batch.get("trackList") or []):
+            eid = entry.get("equipId")
+            if eid and eid not in track_order_map:
+                track_order_map[eid] = t_idx
+                t_idx += 1
+
     stats = {
         "totalMissionModules": 0,
         "unlocked": 0,
@@ -503,6 +513,9 @@ def build_missions_data(
             "unlockEvolve": unlock_evolve,
             "unlockLevel": unlock_level,
             "unlockFavorLv1": unlock_favor_1,
+            "getTime": int(edata.get("uniEquipGetTime") or 0),
+            "charEquipOrder": int(edata.get("charEquipOrder") or 0),
+            "trackOrder": track_order_map.get(equip_id, 999999),
             "readiness": readiness,
             "readinessNote": readiness_note,
             "stageMission": stage_mission,
